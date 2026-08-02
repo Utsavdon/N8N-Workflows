@@ -1,0 +1,168 @@
+{
+  "name": "Automated Database Backup to S3 with Rotation",
+  "nodes": [
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "days",
+              "triggerAtHour": 2
+            }
+          ]
+        }
+      },
+      "id": "d38268ff-6eb0-4c87-a8d5-8b362cb25601",
+      "name": "Nightly Backup Trigger",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [-1180, 300]
+    },
+    {
+      "parameters": {
+        "command": "=pg_dump -Fc \"$DATABASE_URL\" -f /tmp/backup-{{ $now.toFormat('yyyy-MM-dd') }}.dump"
+      },
+      "id": "34d0886f-1f7c-4bf5-8ea5-6a2d7744126c",
+      "name": "Dump Database",
+      "type": "n8n-nodes-base.executeCommand",
+      "typeVersion": 1,
+      "position": [-960, 300]
+    },
+    {
+      "parameters": {
+        "filePath": "=/tmp/backup-{{ $now.toFormat('yyyy-MM-dd') }}.dump",
+        "dataPropertyName": "data"
+      },
+      "id": "0423a925-611b-443a-81dc-67c844dc52c8",
+      "name": "Read Backup File",
+      "type": "n8n-nodes-base.readBinaryFile",
+      "typeVersion": 1,
+      "position": [-740, 300]
+    },
+    {
+      "parameters": {
+        "resource": "file",
+        "operation": "upload",
+        "bucketName": "YOUR_BACKUP_BUCKET",
+        "fileKey": "=backups/{{ $now.toFormat('yyyy-MM-dd') }}.dump",
+        "binaryData": true,
+        "binaryPropertyName": "data",
+        "additionalFields": {}
+      },
+      "id": "72b1b74b-170a-42b6-b46a-34b7112cbdf1",
+      "name": "Upload to S3",
+      "type": "n8n-nodes-base.s3",
+      "typeVersion": 1,
+      "position": [-520, 300],
+      "credentials": {
+        "s3": { "id": "16", "name": "S3 account" }
+      }
+    },
+    {
+      "parameters": {
+        "resource": "file",
+        "operation": "getAll",
+        "bucketName": "YOUR_BACKUP_BUCKET",
+        "additionalFields": {
+          "prefix": "backups/"
+        }
+      },
+      "id": "4672e024-7c32-4df6-bead-915e99554eed",
+      "name": "List Existing Backups",
+      "type": "n8n-nodes-base.s3",
+      "typeVersion": 1,
+      "position": [-300, 300],
+      "credentials": {
+        "s3": { "id": "16", "name": "S3 account" }
+      }
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose"
+          },
+          "conditions": [
+            {
+              "id": "23856d7d-2aa8-4b4a-8bb5-475ffffb60c4",
+              "leftValue": "={{ $json.LastModified }}",
+              "rightValue": "={{ $now.minus(30, 'days').toISO() }}",
+              "operator": {
+                "type": "dateTime",
+                "operation": "before"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "fb4c5c48-ced0-4147-851c-92669504524c",
+      "name": "Filter Backups Older Than 30 Days",
+      "type": "n8n-nodes-base.filter",
+      "typeVersion": 2.2,
+      "position": [-80, 300]
+    },
+    {
+      "parameters": {
+        "resource": "file",
+        "operation": "delete",
+        "bucketName": "YOUR_BACKUP_BUCKET",
+        "fileKey": "={{ $json.Key }}"
+      },
+      "id": "33db48d1-fafb-413e-a348-86f31096d934",
+      "name": "Delete Old Backup",
+      "type": "n8n-nodes-base.s3",
+      "typeVersion": 1,
+      "position": [140, 300],
+      "credentials": {
+        "s3": { "id": "16", "name": "S3 account" }
+      }
+    },
+    {
+      "parameters": {
+        "select": "channel",
+        "channelId": { "__rl": true, "value": "C0000000", "mode": "id" },
+        "text": "=Nightly database backup complete: `{{ $now.toFormat('yyyy-MM-dd') }}.dump` uploaded to S3. Old backups beyond the 30-day retention window were cleaned up."
+      },
+      "id": "0035a6a7-27ad-4184-a22d-e379b490bc6e",
+      "name": "Notify Backup Complete",
+      "type": "n8n-nodes-base.slack",
+      "typeVersion": 2.3,
+      "position": [360, 300],
+      "credentials": {
+        "slackApi": { "id": "4", "name": "Slack account" }
+      }
+    }
+  ],
+  "connections": {
+    "Nightly Backup Trigger": {
+      "main": [[{ "node": "Dump Database", "type": "main", "index": 0 }]]
+    },
+    "Dump Database": {
+      "main": [[{ "node": "Read Backup File", "type": "main", "index": 0 }]]
+    },
+    "Read Backup File": {
+      "main": [[{ "node": "Upload to S3", "type": "main", "index": 0 }]]
+    },
+    "Upload to S3": {
+      "main": [[{ "node": "List Existing Backups", "type": "main", "index": 0 }]]
+    },
+    "List Existing Backups": {
+      "main": [[{ "node": "Filter Backups Older Than 30 Days", "type": "main", "index": 0 }]]
+    },
+    "Filter Backups Older Than 30 Days": {
+      "main": [[{ "node": "Delete Old Backup", "type": "main", "index": 0 }]]
+    },
+    "Delete Old Backup": {
+      "main": [[{ "node": "Notify Backup Complete", "type": "main", "index": 0 }]]
+    }
+  },
+  "pinData": {},
+  "meta": {
+    "templateCredsSetupCompleted": false
+  },
+  "id": "database-backup-s3-rotation-15"
+}
