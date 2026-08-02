@@ -36,6 +36,7 @@ Every workflow uses placeholder credential names (e.g. `openAiApi`, `slackApi`) 
 | 05 | [GitHub PR Review Notifier](workflows/05-github-pr-review-notifier) | DevOps | GitHub Trigger, IF, Slack |
 | 06 | [Daily Multi-Source KPI Report](workflows/06-daily-kpi-report-multi-source) | Reporting / Data | Cron, HTTP Request, Merge, Sheets |
 | 07 | [Support Ticket Triage & Routing](workflows/07-support-ticket-triage-routing) | Customer Support | Webhook, OpenAI (classify), Switch |
+| 15 | [Automated Database Backup to S3 with Rotation](workflows/15-database-backup-s3-rotation) | DevOps / IT | Schedule Trigger, Execute Command, S3, Filter |
 
 ### 🤖 Agentic AI Workflows
 
@@ -144,7 +145,6 @@ These are scoped and ready to build, organized by category. Contributions welcom
 <details>
 <summary><strong>DevOps & IT</strong></summary>
 
-- Automated DB backup to S3 with rotation
 - PR checks → auto-notify reviewers → auto-merge
 - Server resource threshold alert + remediation
 - Deployment notifier to Slack
