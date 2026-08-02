@@ -1,0 +1,173 @@
+{
+  "name": "AI Support Resolution Agent",
+  "nodes": [
+    {
+      "parameters": {
+        "public": true,
+        "mode": "webhook",
+        "options": {
+          "title": "Support Chat",
+          "subtitle": "We usually reply in seconds."
+        }
+      },
+      "id": "72c98965-c7d9-4c14-8f1d-eb6834c66fcc",
+      "name": "Support Chat Trigger",
+      "type": "@n8n/n8n-nodes-langchain.chatTrigger",
+      "typeVersion": 1.1,
+      "position": [-1180, 300],
+      "webhookId": "24c0c9ff-7760-44c8-a6b4-a7c27feaa396"
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "={{ $json.chatInput }}",
+        "options": {
+          "systemMessage": "You are a tier-1 customer support agent. Answer using search_help_docs for policy/how-to questions and lookup_order_status for anything account- or order-specific (you'll need the customer's order number or account email). Never guess at policy — if search_help_docs returns nothing relevant, say so. If the customer is angry, asks for a refund above $100, reports a bug, or explicitly asks for a human, call escalate_to_human immediately rather than attempting to resolve it yourself. Keep responses short and friendly.",
+          "maxIterations": 8
+        }
+      },
+      "id": "98decc6c-ea3c-4b33-8551-b8f16b62d4d5",
+      "name": "Support Agent",
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 1.7,
+      "position": [-940, 300]
+    },
+    {
+      "parameters": {
+        "model": "gpt-4o",
+        "options": { "temperature": 0.2 }
+      },
+      "id": "b2eb2f57-7c36-4cb8-b27d-2d55751cb232",
+      "name": "OpenAI Chat Model",
+      "type": "@n8n/n8n-nodes-langchain.lmChatOpenAi",
+      "typeVersion": 1.2,
+      "position": [-1020, 520],
+      "credentials": {
+        "openAiApi": { "id": "5", "name": "OpenAI account" }
+      }
+    },
+    {
+      "parameters": {
+        "sessionIdType": "customKey",
+        "sessionKey": "={{ $json.sessionId }}",
+        "contextWindowLength": 16
+      },
+      "id": "63126cbc-e952-44d8-b6dc-bde0502a3f84",
+      "name": "Session Memory",
+      "type": "@n8n/n8n-nodes-langchain.memoryBufferWindow",
+      "typeVersion": 1.3,
+      "position": [-900, 520]
+    },
+    {
+      "parameters": {
+        "name": "search_help_docs",
+        "description": "Search the help center / knowledge base for policy and how-to information relevant to the customer's question."
+      },
+      "id": "91614be8-3a2c-4d5a-84b1-f290426966ef",
+      "name": "Help Docs Tool",
+      "type": "@n8n/n8n-nodes-langchain.toolVectorStore",
+      "typeVersion": 1.1,
+      "position": [-780, 520]
+    },
+    {
+      "parameters": {
+        "mode": "retrieve",
+        "pineconeIndex": { "__rl": true, "value": "help-center-docs", "mode": "list" },
+        "topK": 4
+      },
+      "id": "7e781a23-d3e1-413c-87be-205ea4b7dfbc",
+      "name": "Help Docs Vector Store",
+      "type": "@n8n/n8n-nodes-langchain.vectorStorePinecone",
+      "typeVersion": 1.1,
+      "position": [-680, 640],
+      "credentials": {
+        "pineconeApi": { "id": "6", "name": "Pinecone account" }
+      }
+    },
+    {
+      "parameters": { "model": "text-embedding-3-small" },
+      "id": "61b78c4e-2278-4b79-8bca-2c451c8fd3d9",
+      "name": "Embeddings OpenAI",
+      "type": "@n8n/n8n-nodes-langchain.embeddingsOpenAi",
+      "typeVersion": 1.2,
+      "position": [-680, 760],
+      "credentials": {
+        "openAiApi": { "id": "5", "name": "OpenAI account" }
+      }
+    },
+    {
+      "parameters": {
+        "name": "lookup_order_status",
+        "description": "Look up an order or account's current status. Input: order number or account email.",
+        "method": "GET",
+        "url": "=https://internal-api.yourcompany.com/orders?ref={{ $fromAI('reference') }}",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "httpHeaderAuth"
+      },
+      "id": "a7838ca5-cd2c-476f-b161-03f043c21c05",
+      "name": "Lookup Order Status Tool",
+      "type": "@n8n/n8n-nodes-langchain.toolHttpRequest",
+      "typeVersion": 1.1,
+      "position": [-560, 520],
+      "credentials": {
+        "httpHeaderAuth": { "id": "13", "name": "Internal API" }
+      }
+    },
+    {
+      "parameters": {
+        "name": "escalate_to_human",
+        "description": "Escalate the conversation to a human agent by creating a flagged ticket. Input: conversation summary and reason for escalation.",
+        "workflowId": {
+          "__rl": true,
+          "value": "SUBWORKFLOW_CREATE_ESCALATION_TICKET_ID",
+          "mode": "id"
+        },
+        "workflowInputs": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "summary": "={{ $fromAI('summary') }}",
+            "reason": "={{ $fromAI('reason') }}",
+            "sessionId": "={{ $('Support Chat Trigger').item.json.sessionId }}"
+          }
+        }
+      },
+      "id": "5f9028eb-9f19-47af-8662-a235b06f2bec",
+      "name": "Escalate to Human Tool",
+      "type": "@n8n/n8n-nodes-langchain.toolWorkflow",
+      "typeVersion": 2.1,
+      "position": [-440, 520]
+    }
+  ],
+  "connections": {
+    "Support Chat Trigger": {
+      "main": [[{ "node": "Support Agent", "type": "main", "index": 0 }]]
+    },
+    "OpenAI Chat Model": {
+      "ai_languageModel": [[{ "node": "Support Agent", "type": "ai_languageModel", "index": 0 }]]
+    },
+    "Session Memory": {
+      "ai_memory": [[{ "node": "Support Agent", "type": "ai_memory", "index": 0 }]]
+    },
+    "Help Docs Tool": {
+      "ai_tool": [[{ "node": "Support Agent", "type": "ai_tool", "index": 0 }]]
+    },
+    "Help Docs Vector Store": {
+      "ai_vectorStore": [[{ "node": "Help Docs Tool", "type": "ai_vectorStore", "index": 0 }]]
+    },
+    "Embeddings OpenAI": {
+      "ai_embedding": [[{ "node": "Help Docs Vector Store", "type": "ai_embedding", "index": 0 }]]
+    },
+    "Lookup Order Status Tool": {
+      "ai_tool": [[{ "node": "Support Agent", "type": "ai_tool", "index": 0 }]]
+    },
+    "Escalate to Human Tool": {
+      "ai_tool": [[{ "node": "Support Agent", "type": "ai_tool", "index": 0 }]]
+    }
+  },
+  "pinData": {},
+  "meta": {
+    "templateCredsSetupCompleted": false
+  },
+  "id": "ai-support-resolution-agent-13",
+  "tags": ["agentic-ai", "customer-support", "rag"]
+}

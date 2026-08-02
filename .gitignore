@@ -1,0 +1,23 @@
+# Environment / secrets
+.env
+.env.*
+*.key
+*.pem
+
+# n8n local runtime artifacts
+.n8n/
+n8n-export/
+
+# OS
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# Editor
+.vscode/
+.idea/
+*.swp
+
+# Node (in case any helper scripts are added later)
+node_modules/
+npm-debug.log*

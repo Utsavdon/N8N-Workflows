@@ -1,0 +1,192 @@
+{
+  "name": "Autonomous Email Triage Agent",
+  "nodes": [
+    {
+      "parameters": {
+        "pollTimes": { "item": [{ "mode": "everyMinute" }] },
+        "simple": false,
+        "filters": {
+          "q": "is:unread in:inbox -category:promotions"
+        }
+      },
+      "id": "126b1080-5c5e-4d51-9f40-652141cb6e72",
+      "name": "New Email",
+      "type": "n8n-nodes-base.gmailTrigger",
+      "typeVersion": 1.2,
+      "position": [-1180, 300],
+      "credentials": {
+        "gmailOAuth2": { "id": "2", "name": "Gmail account" }
+      }
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "=New email received.\nFrom: {{ $json.from.value[0].address }}\nSubject: {{ $json.subject }}\nBody: {{ $json.text }}",
+        "options": {
+          "systemMessage": "You triage inbound email for a busy founder. For every email, decide ONE primary action: (1) apply_gmail_label to categorize it (Urgent, Waiting-On-Me, FYI, or Meeting-Request), (2) if it's a simple, answerable request, use draft_reply to draft a response for human review (never send automatically), (3) if it's a meeting request, use check_calendar_availability before drafting a reply with proposed times. Always label the email regardless of other actions taken. Be decisive — do not ask the user for clarification, you are operating autonomously.",
+          "maxIterations": 6
+        }
+      },
+      "id": "b2f22f21-c1b1-474e-adb0-6d909f53c109",
+      "name": "Triage Agent",
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 1.7,
+      "position": [-940, 300]
+    },
+    {
+      "parameters": {
+        "model": "gpt-4o",
+        "options": { "temperature": 0.1 }
+      },
+      "id": "5efb1595-31c2-49a9-bb02-91ad52f1fd11",
+      "name": "OpenAI Chat Model",
+      "type": "@n8n/n8n-nodes-langchain.lmChatOpenAi",
+      "typeVersion": 1.2,
+      "position": [-1020, 520],
+      "credentials": {
+        "openAiApi": { "id": "5", "name": "OpenAI account" }
+      }
+    },
+    {
+      "parameters": {
+        "sessionIdType": "customKey",
+        "sessionKey": "={{ $json.threadId }}",
+        "contextWindowLength": 8
+      },
+      "id": "99fa8a01-2dc0-460a-a911-7ff645c2b02c",
+      "name": "Thread Memory",
+      "type": "@n8n/n8n-nodes-langchain.memoryBufferWindow",
+      "typeVersion": 1.3,
+      "position": [-900, 520]
+    },
+    {
+      "parameters": {
+        "name": "apply_gmail_label",
+        "description": "Apply one of Urgent, Waiting-On-Me, FYI, or Meeting-Request to the current email. Input: the label name and the Gmail message ID.",
+        "workflowId": {
+          "__rl": true,
+          "value": "SUBWORKFLOW_GMAIL_APPLY_LABEL_ID",
+          "mode": "id"
+        },
+        "workflowInputs": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "messageId": "={{ $('New Email').item.json.id }}",
+            "label": "={{ $fromAI('label') }}"
+          }
+        }
+      },
+      "id": "db4e9bbf-586e-4f37-8080-c114127ff80d",
+      "name": "Apply Label Tool",
+      "type": "@n8n/n8n-nodes-langchain.toolWorkflow",
+      "typeVersion": 2.1,
+      "position": [-780, 520]
+    },
+    {
+      "parameters": {
+        "name": "draft_reply",
+        "description": "Create a Gmail draft reply to the current email thread for human review. Input: the reply body text.",
+        "workflowId": {
+          "__rl": true,
+          "value": "SUBWORKFLOW_GMAIL_CREATE_DRAFT_ID",
+          "mode": "id"
+        },
+        "workflowInputs": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "threadId": "={{ $('New Email').item.json.threadId }}",
+            "replyBody": "={{ $fromAI('replyBody') }}"
+          }
+        }
+      },
+      "id": "7c2dc8a5-279a-40ff-89f9-f7a453a089da",
+      "name": "Draft Reply Tool",
+      "type": "@n8n/n8n-nodes-langchain.toolWorkflow",
+      "typeVersion": 2.1,
+      "position": [-660, 520]
+    },
+    {
+      "parameters": {
+        "name": "check_calendar_availability",
+        "description": "Check free/busy time on the primary calendar for the next 7 days before proposing meeting times. No input required.",
+        "method": "POST",
+        "url": "https://www.googleapis.com/calendar/v3/freeBusy",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "googleCalendarOAuth2Api",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={\"timeMin\": \"{{ $now.toISO() }}\", \"timeMax\": \"{{ $now.plus(7,'days').toISO() }}\", \"items\": [{\"id\": \"primary\"}]}"
+      },
+      "id": "ae1ede7e-48eb-4722-b398-ecad311139a7",
+      "name": "Check Calendar Tool",
+      "type": "@n8n/n8n-nodes-langchain.toolHttpRequest",
+      "typeVersion": 1.1,
+      "position": [-540, 520],
+      "credentials": {
+        "googleCalendarOAuth2Api": { "id": "8", "name": "Google Calendar account" }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "append",
+        "documentId": {
+          "__rl": true,
+          "value": "YOUR_GOOGLE_SHEET_ID",
+          "mode": "id"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "Triage Log",
+          "mode": "name"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "from": "={{ $('New Email').item.json.from.value[0].address }}",
+            "subject": "={{ $('New Email').item.json.subject }}",
+            "agentSummary": "={{ $json.output }}",
+            "timestamp": "={{ $now.toISO() }}"
+          }
+        },
+        "options": {}
+      },
+      "id": "c7597867-82c7-4d08-bfdf-989660bc7885",
+      "name": "Log Triage Decision",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [-700, 300],
+      "credentials": {
+        "googleSheetsOAuth2Api": { "id": "3", "name": "Google Sheets account" }
+      }
+    }
+  ],
+  "connections": {
+    "New Email": {
+      "main": [[{ "node": "Triage Agent", "type": "main", "index": 0 }]]
+    },
+    "Triage Agent": {
+      "main": [[{ "node": "Log Triage Decision", "type": "main", "index": 0 }]]
+    },
+    "OpenAI Chat Model": {
+      "ai_languageModel": [[{ "node": "Triage Agent", "type": "ai_languageModel", "index": 0 }]]
+    },
+    "Thread Memory": {
+      "ai_memory": [[{ "node": "Triage Agent", "type": "ai_memory", "index": 0 }]]
+    },
+    "Apply Label Tool": {
+      "ai_tool": [[{ "node": "Triage Agent", "type": "ai_tool", "index": 0 }]]
+    },
+    "Draft Reply Tool": {
+      "ai_tool": [[{ "node": "Triage Agent", "type": "ai_tool", "index": 0 }]]
+    },
+    "Check Calendar Tool": {
+      "ai_tool": [[{ "node": "Triage Agent", "type": "ai_tool", "index": 0 }]]
+    }
+  },
+  "pinData": {},
+  "meta": {
+    "templateCredsSetupCompleted": false
+  },
+  "id": "autonomous-email-triage-agent-09",
+  "tags": ["agentic-ai", "email", "productivity"]
+}

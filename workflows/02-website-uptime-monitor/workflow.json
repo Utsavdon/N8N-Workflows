@@ -1,0 +1,252 @@
+{
+  "name": "Website Uptime Monitor",
+  "nodes": [
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "minutes",
+              "minutesInterval": 5
+            }
+          ]
+        }
+      },
+      "id": "dcc1e9ab-6e72-4e8d-a34b-3feefd9871ee",
+      "name": "Every 5 Minutes",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [-1100, 300]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "d9955c33-7c27-4c58-95dc-766265648cc4",
+              "name": "checkStartedAt",
+              "value": "={{ $now.toISO() }}",
+              "type": "string"
+            },
+            {
+              "id": "345571eb-14a7-4744-8da2-c641b81748cf",
+              "name": "targetUrl",
+              "value": "https://YOUR_MONITORED_SITE.com",
+              "type": "string"
+            },
+            {
+              "id": "d0b265c2-3d1b-4fbd-b1c7-af2823a8da8f",
+              "name": "serviceName",
+              "value": "Main Website",
+              "type": "string"
+            },
+            {
+              "id": "25fbccf9-3582-4e34-a438-dfe7365f4e04",
+              "name": "isCritical",
+              "value": "true",
+              "type": "boolean"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "5efb288f-28c2-455b-97fe-40ce394d9a7d",
+      "name": "Start Timer",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [-880, 300]
+    },
+    {
+      "parameters": {
+        "method": "GET",
+        "url": "={{ $json.targetUrl }}",
+        "options": {
+          "timeout": 10000,
+          "response": {
+            "response": {
+              "neverError": true,
+              "fullResponse": true
+            }
+          }
+        }
+      },
+      "id": "6bbe1fbd-831b-4fb8-8316-4ca9b11df695",
+      "name": "Ping Target URL",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [-660, 300]
+    },
+    {
+      "parameters": {
+        "jsCode": "// Only alert when the status actually changes — not on every 5-minute poll.\nconst staticData = $getWorkflowStaticData('global');\nconst previousStatus = staticData.previousStatus || 'unknown';\n\nconst response = $input.first().json;\nconst statusCode = response.statusCode || 0;\nconst isUp = statusCode >= 200 && statusCode < 400;\nconst currentStatus = isUp ? 'up' : 'down';\n\nconst startedAt = new Date($('Start Timer').item.json.checkStartedAt).getTime();\nconst responseTimeMs = Date.now() - startedAt;\n\nconst stateChangedToDown = previousStatus !== 'down' && currentStatus === 'down';\nconst stateChangedToUp = previousStatus === 'down' && currentStatus === 'up';\n\n// Persist the new status for the next execution.\nstaticData.previousStatus = currentStatus;\nstaticData.lastCheckedAt = new Date().toISOString();\nif (stateChangedToDown) {\n  staticData.downSince = new Date().toISOString();\n}\n\nreturn [{\n  json: {\n    url: $('Start Timer').item.json.targetUrl,\n    serviceName: $('Start Timer').item.json.serviceName,\n    isCritical: $('Start Timer').item.json.isCritical,\n    statusCode,\n    currentStatus,\n    previousStatus,\n    responseTimeMs,\n    stateChangedToDown,\n    stateChangedToUp,\n    downSince: staticData.downSince || null\n  }\n}];"
+      },
+      "id": "78cd2808-9559-4afe-ba9f-437119763df8",
+      "name": "Detect State Change",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [-440, 300]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose"
+          },
+          "conditions": [
+            {
+              "id": "d5a86dd2-8a6f-40f0-acb9-3a0b7813048b",
+              "leftValue": "={{ $json.stateChangedToDown }}",
+              "rightValue": true,
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "81167e93-3edd-4627-8638-d3a8ffa0fbbd",
+      "name": "Went Down?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [-220, 200]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose"
+          },
+          "conditions": [
+            {
+              "id": "188976ee-afc2-484a-a06d-abd6fa98f724",
+              "leftValue": "={{ $json.stateChangedToUp }}",
+              "rightValue": true,
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "39b6adcb-566d-4fa0-ae2a-f1ba08fa7eb0",
+      "name": "Back Up?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [-220, 440]
+    },
+    {
+      "parameters": {
+        "select": "channel",
+        "channelId": {
+          "__rl": true,
+          "value": "incidents",
+          "mode": "name"
+        },
+        "text": "=:red_circle: *{{ $json.serviceName }}* is DOWN\n> URL: {{ $json.url }}\n> Status code: {{ $json.statusCode }}\n> Detected at: {{ $now.toISO() }}",
+        "otherOptions": {}
+      },
+      "id": "a8f94e3c-e03a-403e-a82b-82a7647e88a6",
+      "name": "Slack Alert - Incidents",
+      "type": "n8n-nodes-base.slack",
+      "typeVersion": 2.2,
+      "position": [0, 100],
+      "credentials": {
+        "slackApi": {
+          "id": "1",
+          "name": "Slack account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "from": "+15551234567",
+        "to": "+15557654321",
+        "message": "=ALERT: {{ $json.serviceName }} ({{ $json.url }}) is DOWN as of {{ $now.toISO() }}. Status code {{ $json.statusCode }}."
+      },
+      "id": "abe1b002-e77c-400b-9545-34e03e7ee872",
+      "name": "Twilio SMS - Critical",
+      "type": "n8n-nodes-base.twilio",
+      "typeVersion": 1,
+      "position": [0, 260],
+      "credentials": {
+        "twilioApi": {
+          "id": "2",
+          "name": "Twilio account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "select": "channel",
+        "channelId": {
+          "__rl": true,
+          "value": "incidents",
+          "mode": "name"
+        },
+        "text": "=:large_green_circle: *{{ $json.serviceName }}* has RECOVERED\n> URL: {{ $json.url }}\n> Back up at: {{ $now.toISO() }}\n> Response time: {{ $json.responseTimeMs }}ms",
+        "otherOptions": {}
+      },
+      "id": "91a89fcd-ad7b-44f5-83b3-0b7227dab7f1",
+      "name": "Slack Alert - Recovered",
+      "type": "n8n-nodes-base.slack",
+      "typeVersion": 2.2,
+      "position": [0, 440],
+      "credentials": {
+        "slackApi": {
+          "id": "1",
+          "name": "Slack account"
+        }
+      }
+    }
+  ],
+  "connections": {
+    "Every 5 Minutes": {
+      "main": [[{ "node": "Start Timer", "type": "main", "index": 0 }]]
+    },
+    "Start Timer": {
+      "main": [[{ "node": "Ping Target URL", "type": "main", "index": 0 }]]
+    },
+    "Ping Target URL": {
+      "main": [[{ "node": "Detect State Change", "type": "main", "index": 0 }]]
+    },
+    "Detect State Change": {
+      "main": [[
+        { "node": "Went Down?", "type": "main", "index": 0 },
+        { "node": "Back Up?", "type": "main", "index": 0 }
+      ]]
+    },
+    "Went Down?": {
+      "main": [
+        [
+          { "node": "Slack Alert - Incidents", "type": "main", "index": 0 },
+          { "node": "Twilio SMS - Critical", "type": "main", "index": 0 }
+        ],
+        []
+      ]
+    },
+    "Back Up?": {
+      "main": [
+        [{ "node": "Slack Alert - Recovered", "type": "main", "index": 0 }],
+        []
+      ]
+    }
+  },
+  "pinData": {},
+  "meta": {
+    "templateCredsSetupCompleted": false
+  },
+  "id": "website-uptime-monitor-02",
+  "tags": ["devops", "monitoring", "slack"]
+}

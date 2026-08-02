@@ -1,0 +1,222 @@
+{
+  "name": "Invoice Generator from Form",
+  "nodes": [
+    {
+      "parameters": {
+        "formTitle": "New Invoice Request",
+        "formDescription": "Fill this out to generate and send a client invoice.",
+        "formFields": {
+          "values": [
+            {
+              "fieldLabel": "Client Name",
+              "requiredField": true
+            },
+            {
+              "fieldLabel": "Client Email",
+              "fieldType": "email",
+              "requiredField": true
+            },
+            {
+              "fieldLabel": "Line Items Description",
+              "fieldType": "textarea",
+              "requiredField": true
+            },
+            {
+              "fieldLabel": "Amount",
+              "fieldType": "number",
+              "requiredField": true
+            },
+            {
+              "fieldLabel": "Due Date",
+              "fieldType": "date",
+              "requiredField": true
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "e1e3f6a5-2153-49a6-851f-c2162ea9dbef",
+      "name": "New Invoice Request",
+      "type": "n8n-nodes-base.formTrigger",
+      "typeVersion": 2.2,
+      "position": [-1100, 300],
+      "webhookId": "d39fc685-be10-4e78-96ad-59ed8a852536"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "b3b6a532-96de-4f7e-a246-743c613f3832",
+              "name": "invoiceNumber",
+              "value": "={{ 'INV-' + $now.format('yyyyMMdd') + '-' + Math.floor(Math.random() * 9000 + 1000) }}",
+              "type": "string"
+            },
+            {
+              "id": "35e4361e-d991-4c87-9e79-8a5a62e19a23",
+              "name": "clientName",
+              "value": "={{ $json['Client Name'] }}",
+              "type": "string"
+            },
+            {
+              "id": "6652b046-d866-4674-9e50-7a253ab7c234",
+              "name": "clientEmail",
+              "value": "={{ $json['Client Email'] }}",
+              "type": "string"
+            },
+            {
+              "id": "0a98e62b-b091-4490-a413-dd823fb4afaf",
+              "name": "lineItemsDescription",
+              "value": "={{ $json['Line Items Description'] }}",
+              "type": "string"
+            },
+            {
+              "id": "2b193903-fc46-408b-821b-1d82f9894396",
+              "name": "amount",
+              "value": "={{ Number($json['Amount']) }}",
+              "type": "number"
+            },
+            {
+              "id": "2311aa74-d046-4b38-96b6-3813768ad1b1",
+              "name": "totalDue",
+              "value": "={{ Number($json['Amount']) }}",
+              "type": "number"
+            },
+            {
+              "id": "85cd47ea-ba53-44e8-905a-06e4cc2662b0",
+              "name": "dueDate",
+              "value": "={{ $json['Due Date'] }}",
+              "type": "string"
+            },
+            {
+              "id": "24b5a112-2681-49d2-9916-6116fd8f2b06",
+              "name": "invoiceHtml",
+              "value": "=<html><body><h1>Invoice {{ 'INV-' + $now.format('yyyyMMdd') }}</h1><p><strong>Bill to:</strong> {{ $json['Client Name'] }} ({{ $json['Client Email'] }})</p><p><strong>Due date:</strong> {{ $json['Due Date'] }}</p><table border=\"1\" cellpadding=\"6\"><tr><th>Description</th><th>Amount</th></tr><tr><td>{{ $json['Line Items Description'] }}</td><td>${{ Number($json['Amount']).toFixed(2) }}</td></tr></table><h3>Total due: ${{ Number($json['Amount']).toFixed(2) }}</h3></body></html>",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "3d97b137-0c8e-42e5-ba43-ebd3c3627a2d",
+      "name": "Compute Invoice Fields",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [-880, 300]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.pdfshift.io/v3/convert/pdf",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpBasicAuth",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ source: $json.invoiceHtml, landscape: false, use_print: false }) }}",
+        "options": {
+          "response": {
+            "response": {
+              "responseFormat": "file"
+            }
+          }
+        }
+      },
+      "id": "03b1d53a-fe3b-4f4f-9f3a-687841609559",
+      "name": "Generate Invoice PDF",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [-660, 300],
+      "credentials": {
+        "httpBasicAuth": {
+          "id": "1",
+          "name": "PDFShift account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "sendTo": "={{ $('Compute Invoice Fields').item.json.clientEmail }}",
+        "subject": "=Invoice {{ $('Compute Invoice Fields').item.json.invoiceNumber }} from Your Company",
+        "emailType": "html",
+        "message": "=<p>Hi {{ $('Compute Invoice Fields').item.json.clientName }},</p><p>Please find attached invoice {{ $('Compute Invoice Fields').item.json.invoiceNumber }} for ${{ $('Compute Invoice Fields').item.json.totalDue.toFixed(2) }}, due {{ $('Compute Invoice Fields').item.json.dueDate }}.</p><p>Thanks for your business!</p>",
+        "options": {
+          "attachmentsUi": {
+            "attachmentsBinary": [
+              {
+                "property": "data"
+              }
+            ]
+          }
+        }
+      },
+      "id": "4edf404b-38b2-40ed-8c14-898704665891",
+      "name": "Email Invoice to Client",
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.1,
+      "position": [-440, 300],
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "2",
+          "name": "Gmail account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "append",
+        "documentId": {
+          "__rl": true,
+          "value": "YOUR_GOOGLE_SHEET_ID",
+          "mode": "id"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "Invoices",
+          "mode": "name"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "invoiceNumber": "={{ $('Compute Invoice Fields').item.json.invoiceNumber }}",
+            "client": "={{ $('Compute Invoice Fields').item.json.clientName }}",
+            "amount": "={{ $('Compute Invoice Fields').item.json.totalDue }}",
+            "date": "={{ $now.toISO() }}",
+            "status": "Sent"
+          }
+        },
+        "options": {}
+      },
+      "id": "53001405-357c-4bd6-8911-531c1b46c115",
+      "name": "Log Invoice to Sheet",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [-220, 300],
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "3",
+          "name": "Google Sheets account"
+        }
+      }
+    }
+  ],
+  "connections": {
+    "New Invoice Request": {
+      "main": [[{ "node": "Compute Invoice Fields", "type": "main", "index": 0 }]]
+    },
+    "Compute Invoice Fields": {
+      "main": [[{ "node": "Generate Invoice PDF", "type": "main", "index": 0 }]]
+    },
+    "Generate Invoice PDF": {
+      "main": [[{ "node": "Email Invoice to Client", "type": "main", "index": 0 }]]
+    },
+    "Email Invoice to Client": {
+      "main": [[{ "node": "Log Invoice to Sheet", "type": "main", "index": 0 }]]
+    }
+  },
+  "pinData": {},
+  "meta": {
+    "templateCredsSetupCompleted": false
+  },
+  "id": "invoice-generator-from-form-04",
+  "tags": ["finance", "admin", "forms"]
+}

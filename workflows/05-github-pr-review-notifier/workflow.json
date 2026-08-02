@@ -1,0 +1,267 @@
+{
+  "name": "GitHub PR Review Notifier",
+  "nodes": [
+    {
+      "parameters": {
+        "owner": {
+          "__rl": true,
+          "value": "YOUR_GITHUB_ORG",
+          "mode": "list"
+        },
+        "repository": {
+          "__rl": true,
+          "value": "YOUR_REPO",
+          "mode": "list"
+        },
+        "events": ["pull_request", "pull_request_review"]
+      },
+      "id": "f27b5a39-e007-4378-8756-da1cacf18747",
+      "name": "PR & Review Events",
+      "type": "n8n-nodes-base.githubTrigger",
+      "typeVersion": 1.1,
+      "position": [-1120, 320],
+      "credentials": {
+        "githubApi": {
+          "id": "1",
+          "name": "GitHub account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "mode": "rules",
+        "rules": {
+          "values": [
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "loose"
+                },
+                "conditions": [
+                  {
+                    "id": "c7104ea9-0419-4dbb-8eca-4fedb8f9a578",
+                    "leftValue": "={{ $json.action }}",
+                    "rightValue": "opened",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "PR Opened"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "loose"
+                },
+                "conditions": [
+                  {
+                    "id": "3418bf4c-c8b0-4d29-8451-e9091e4c4b9f",
+                    "leftValue": "={{ $json.action }}",
+                    "rightValue": "submitted",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  },
+                  {
+                    "id": "1d9299a3-8e31-455e-9ec1-bef75013d0e4",
+                    "leftValue": "={{ $json.review?.state }}",
+                    "rightValue": "approved",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "Review Approved"
+            }
+          ]
+        },
+        "options": {
+          "fallbackOutput": "extra"
+        }
+      },
+      "id": "3db8703a-aa49-40b7-ae2b-f33249d0a7e8",
+      "name": "Route by Action",
+      "type": "n8n-nodes-base.switch",
+      "typeVersion": 3.2,
+      "position": [-880, 320]
+    },
+    {
+      "parameters": {
+        "select": "channel",
+        "channelId": {
+          "__rl": true,
+          "value": "code-review",
+          "mode": "name"
+        },
+        "text": "=:eyes: *New PR ready for review*\n<{{ $json.pull_request.html_url }}|#{{ $json.pull_request.number }} {{ $json.pull_request.title }}>\nOpened by {{ $json.pull_request.user.login }}\nRequested reviewers: {{ ($json.pull_request.requested_reviewers || []).map(r => '@' + r.login).join(', ') || 'none yet' }}",
+        "otherOptions": {}
+      },
+      "id": "f86b400b-4850-48b1-aec2-02eddfb4a215",
+      "name": "Notify Reviewers Requested",
+      "type": "n8n-nodes-base.slack",
+      "typeVersion": 2.2,
+      "position": [-640, 140],
+      "credentials": {
+        "slackApi": {
+          "id": "2",
+          "name": "Slack account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "method": "GET",
+        "url": "={{ $json.pull_request.url }}/reviews",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "githubApi",
+        "options": {}
+      },
+      "id": "63ab8155-d88c-43c2-880f-e5ba242bbd63",
+      "name": "Check Approval Count",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [-640, 420],
+      "credentials": {
+        "githubApi": {
+          "id": "1",
+          "name": "GitHub account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose"
+          },
+          "conditions": [
+            {
+              "id": "4e77941d-bad6-4c47-b8d9-47807dd1e37c",
+              "leftValue": "={{ $json.filter(r => r.state === 'APPROVED').length }}",
+              "rightValue": 2,
+              "operator": {
+                "type": "number",
+                "operation": "gte"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "eed63dc0-67b6-49b4-bf36-d12548ec5ff4",
+      "name": "Enough Approvals?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [-420, 420]
+    },
+    {
+      "parameters": {
+        "method": "PUT",
+        "url": "={{ $('Route by Action').item.json.pull_request.url }}/merge",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "githubApi",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ merge_method: 'squash' }) }}",
+        "options": {}
+      },
+      "id": "ffed065a-fc82-4935-aefd-998405dc5e28",
+      "name": "Merge PR via API",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [-200, 380],
+      "credentials": {
+        "githubApi": {
+          "id": "1",
+          "name": "GitHub account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "select": "channel",
+        "channelId": {
+          "__rl": true,
+          "value": "code-review",
+          "mode": "name"
+        },
+        "text": "=:white_check_mark: *PR merged*\n<{{ $('Route by Action').item.json.pull_request.html_url }}|#{{ $('Route by Action').item.json.pull_request.number }} {{ $('Route by Action').item.json.pull_request.title }}> was approved and auto-merged.",
+        "otherOptions": {}
+      },
+      "id": "a38930e3-8fd8-4401-80f3-c44d0d15b295",
+      "name": "Notify Merged",
+      "type": "n8n-nodes-base.slack",
+      "typeVersion": 2.2,
+      "position": [20, 380],
+      "credentials": {
+        "slackApi": {
+          "id": "2",
+          "name": "Slack account"
+        }
+      }
+    },
+    {
+      "parameters": {},
+      "id": "0b5c66d2-7ac3-405a-9f05-bb6a37bb1a9f",
+      "name": "Not Enough Approvals Yet",
+      "type": "n8n-nodes-base.noOp",
+      "typeVersion": 1,
+      "position": [-200, 520]
+    },
+    {
+      "parameters": {},
+      "id": "b66f3fdb-1030-4074-9d7e-f5cd94d047e2",
+      "name": "Ignore Other Events",
+      "type": "n8n-nodes-base.noOp",
+      "typeVersion": 1,
+      "position": [-640, 600]
+    }
+  ],
+  "connections": {
+    "PR & Review Events": {
+      "main": [[{ "node": "Route by Action", "type": "main", "index": 0 }]]
+    },
+    "Route by Action": {
+      "main": [
+        [{ "node": "Notify Reviewers Requested", "type": "main", "index": 0 }],
+        [{ "node": "Check Approval Count", "type": "main", "index": 0 }],
+        [{ "node": "Ignore Other Events", "type": "main", "index": 0 }]
+      ]
+    },
+    "Check Approval Count": {
+      "main": [[{ "node": "Enough Approvals?", "type": "main", "index": 0 }]]
+    },
+    "Enough Approvals?": {
+      "main": [
+        [{ "node": "Merge PR via API", "type": "main", "index": 0 }],
+        [{ "node": "Not Enough Approvals Yet", "type": "main", "index": 0 }]
+      ]
+    },
+    "Merge PR via API": {
+      "main": [[{ "node": "Notify Merged", "type": "main", "index": 0 }]]
+    }
+  },
+  "pinData": {},
+  "meta": {
+    "templateCredsSetupCompleted": false
+  },
+  "id": "github-pr-review-notifier-05",
+  "tags": ["devops", "github", "slack"]
+}

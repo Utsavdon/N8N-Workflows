@@ -1,0 +1,273 @@
+{
+  "name": "Support Ticket Triage & Routing",
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "support-ticket-created",
+        "options": {}
+      },
+      "id": "3e9140eb-650e-4e31-bf39-cecff7cd1580",
+      "name": "New Ticket Webhook",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [-1120, 320],
+      "webhookId": "0b35fb85-1b7f-4737-97b8-9761a9bcaefe"
+    },
+    {
+      "parameters": {
+        "modelId": {
+          "__rl": true,
+          "value": "gpt-4o-mini",
+          "mode": "list"
+        },
+        "messages": {
+          "values": [
+            {
+              "role": "system",
+              "content": "You are a support ticket classifier. Read the ticket subject and description and respond with ONLY a JSON object of the form {\"category\": \"billing\" | \"technical\" | \"general\", \"urgency\": \"low\" | \"medium\" | \"high\"}. No other text."
+            },
+            {
+              "role": "user",
+              "content": "=Subject: {{ $json.body.subject }}\n\nDescription: {{ $json.body.description }}"
+            }
+          ]
+        },
+        "jsonOutput": true,
+        "options": {}
+      },
+      "id": "6130440d-e45b-480f-acda-ec3342b5bef3",
+      "name": "Classify Ticket",
+      "type": "@n8n/n8n-nodes-langchain.openAi",
+      "typeVersion": 1.8,
+      "position": [-900, 320],
+      "credentials": {
+        "openAiApi": {
+          "id": "1",
+          "name": "OpenAi account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "// Parse the classifier's JSON response safely, falling back to sane\n// defaults if the model returns something unexpected.\nconst raw = $input.first().json.message?.content ?? $input.first().json.text ?? '{}';\n\nlet parsed;\ntry {\n  parsed = typeof raw === 'string' ? JSON.parse(raw) : raw;\n} catch (err) {\n  parsed = {};\n}\n\nconst validCategories = ['billing', 'technical', 'general'];\nconst validUrgencies = ['low', 'medium', 'high'];\n\nconst category = validCategories.includes(parsed.category) ? parsed.category : 'general';\nconst urgency = validUrgencies.includes(parsed.urgency) ? parsed.urgency : 'medium';\n\nreturn [{\n  json: {\n    ticketId: $('New Ticket Webhook').item.json.body.id,\n    subject: $('New Ticket Webhook').item.json.body.subject,\n    description: $('New Ticket Webhook').item.json.body.description,\n    requester: $('New Ticket Webhook').item.json.body.requester_email,\n    category,\n    urgency\n  }\n}];"
+      },
+      "id": "fcf9f7df-ab0a-4746-adc1-0634e7ac1668",
+      "name": "Parse Classification",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [-680, 320]
+    },
+    {
+      "parameters": {
+        "mode": "rules",
+        "rules": {
+          "values": [
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "loose"
+                },
+                "conditions": [
+                  {
+                    "id": "d85745fc-9365-4d7c-8114-07e2211cdf0f",
+                    "leftValue": "={{ $json.category }}",
+                    "rightValue": "billing",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "Billing"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "loose"
+                },
+                "conditions": [
+                  {
+                    "id": "fed72352-3895-4450-ae25-6415ab2f4bc1",
+                    "leftValue": "={{ $json.category }}",
+                    "rightValue": "technical",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "Technical"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "loose"
+                },
+                "conditions": [
+                  {
+                    "id": "f2c29a09-b9d5-43bd-9fc8-e4d56b07deb3",
+                    "leftValue": "={{ $json.category }}",
+                    "rightValue": "general",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "General"
+            }
+          ]
+        },
+        "options": {
+          "fallbackOutput": 2
+        }
+      },
+      "id": "d85745fc-9365-4d7c-8114-07e2211cdf1f",
+      "name": "Route by Category",
+      "type": "n8n-nodes-base.switch",
+      "typeVersion": 3.2,
+      "position": [-460, 320]
+    },
+    {
+      "parameters": {
+        "select": "channel",
+        "channelId": {
+          "__rl": true,
+          "value": "support-billing",
+          "mode": "name"
+        },
+        "text": "=:money_with_wings: *New billing ticket* ({{ $json.urgency }} urgency)\n{{ $json.subject }}\nFrom: {{ $json.requester }}\nTicket ID: {{ $json.ticketId }}",
+        "otherOptions": {}
+      },
+      "id": "3a4a3e7b-5b99-4ce9-9046-ee264538e328",
+      "name": "Notify #support-billing",
+      "type": "n8n-nodes-base.slack",
+      "typeVersion": 2.2,
+      "position": [-220, 140],
+      "credentials": {
+        "slackApi": {
+          "id": "2",
+          "name": "Slack account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "select": "channel",
+        "channelId": {
+          "__rl": true,
+          "value": "support-technical",
+          "mode": "name"
+        },
+        "text": "=:wrench: *New technical ticket* ({{ $json.urgency }} urgency)\n{{ $json.subject }}\nFrom: {{ $json.requester }}\nTicket ID: {{ $json.ticketId }}",
+        "otherOptions": {}
+      },
+      "id": "31058851-afe9-4a2c-9a74-2c45c9280d1c",
+      "name": "Notify #support-technical",
+      "type": "n8n-nodes-base.slack",
+      "typeVersion": 2.2,
+      "position": [-220, 320],
+      "credentials": {
+        "slackApi": {
+          "id": "2",
+          "name": "Slack account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "select": "channel",
+        "channelId": {
+          "__rl": true,
+          "value": "support-general",
+          "mode": "name"
+        },
+        "text": "=:speech_balloon: *New general ticket* ({{ $json.urgency }} urgency)\n{{ $json.subject }}\nFrom: {{ $json.requester }}\nTicket ID: {{ $json.ticketId }}",
+        "otherOptions": {}
+      },
+      "id": "d9955c33-7c27-4c58-95dc-766265648cc5",
+      "name": "Notify #support-general",
+      "type": "n8n-nodes-base.slack",
+      "typeVersion": 2.2,
+      "position": [-220, 500],
+      "credentials": {
+        "slackApi": {
+          "id": "2",
+          "name": "Slack account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "method": "PUT",
+        "url": "=https://YOUR_HELPDESK.freshdesk.com/api/v2/tickets/{{ $json.ticketId }}",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpBasicAuth",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ tags: [$json.category], priority: $json.urgency === 'high' ? 3 : $json.urgency === 'medium' ? 2 : 1 }) }}",
+        "options": {}
+      },
+      "id": "345571eb-14a7-4744-8da2-c641b81748d0",
+      "name": "Update Ticket in Helpdesk",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [0, 320],
+      "credentials": {
+        "httpBasicAuth": {
+          "id": "3",
+          "name": "Helpdesk account"
+        }
+      }
+    }
+  ],
+  "connections": {
+    "New Ticket Webhook": {
+      "main": [[{ "node": "Classify Ticket", "type": "main", "index": 0 }]]
+    },
+    "Classify Ticket": {
+      "main": [[{ "node": "Parse Classification", "type": "main", "index": 0 }]]
+    },
+    "Parse Classification": {
+      "main": [[{ "node": "Route by Category", "type": "main", "index": 0 }]]
+    },
+    "Route by Category": {
+      "main": [
+        [{ "node": "Notify #support-billing", "type": "main", "index": 0 }],
+        [{ "node": "Notify #support-technical", "type": "main", "index": 0 }],
+        [{ "node": "Notify #support-general", "type": "main", "index": 0 }]
+      ]
+    },
+    "Notify #support-billing": {
+      "main": [[{ "node": "Update Ticket in Helpdesk", "type": "main", "index": 0 }]]
+    },
+    "Notify #support-technical": {
+      "main": [[{ "node": "Update Ticket in Helpdesk", "type": "main", "index": 0 }]]
+    },
+    "Notify #support-general": {
+      "main": [[{ "node": "Update Ticket in Helpdesk", "type": "main", "index": 0 }]]
+    }
+  },
+  "pinData": {},
+  "meta": {
+    "templateCredsSetupCompleted": false
+  },
+  "id": "support-ticket-triage-routing-07",
+  "tags": ["customer-support", "openai", "slack"]
+}

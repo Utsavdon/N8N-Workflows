@@ -1,0 +1,173 @@
+{
+  "name": "Content Repurposing Agent",
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "blog-post-published",
+        "options": {}
+      },
+      "id": "ab1156ea-bf70-4653-bbb7-ace09a3f3576",
+      "name": "Blog Post Published",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [-1180, 300],
+      "webhookId": "98aec8f8-346b-4111-80c3-e3e9d1d4a66b"
+    },
+    {
+      "parameters": {
+        "method": "GET",
+        "url": "={{ $json.body.postUrl }}",
+        "options": {}
+      },
+      "id": "61dcb1ba-6fb7-47bc-8104-708cad97bce8",
+      "name": "Fetch Article Content",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [-960, 300]
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "=A new blog post just went live: {{ $('Blog Post Published').item.json.body.postUrl }}\n\nFull content:\n{{ $json.data }}",
+        "options": {
+          "systemMessage": "You repurpose long-form blog content into channel-native formats and publish them yourself. For every new post: (1) write a 5-8 tweet X/Twitter thread that hooks on the first tweet and ends with a link back to the article, then call post_twitter_thread; (2) write a LinkedIn post in a more professional, first-person tone (150-250 words) and call post_linkedin; (3) write a 2-3 sentence newsletter blurb and call draft_newsletter_blurb. After all three are done, call log_content_calendar once with a summary of what was published where. Match each channel's voice — do not just paste the same text three times.",
+          "maxIterations": 8
+        }
+      },
+      "id": "d8a4d554-01ec-4433-9202-11d6025aa96e",
+      "name": "Repurposing Agent",
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 1.7,
+      "position": [-740, 300]
+    },
+    {
+      "parameters": {
+        "model": "gpt-4o",
+        "options": { "temperature": 0.7 }
+      },
+      "id": "855a7be7-0677-4ee3-b396-a335706626b1",
+      "name": "OpenAI Chat Model",
+      "type": "@n8n/n8n-nodes-langchain.lmChatOpenAi",
+      "typeVersion": 1.2,
+      "position": [-820, 500],
+      "credentials": {
+        "openAiApi": { "id": "5", "name": "OpenAI account" }
+      }
+    },
+    {
+      "parameters": {
+        "name": "post_twitter_thread",
+        "description": "Publish a thread on X/Twitter. Input: an array of tweet strings, each under 280 characters, in posting order.",
+        "method": "POST",
+        "url": "https://api.x.com/2/tweets",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "twitterOAuth2Api",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ { tweets: $fromAI('tweets') } }}"
+      },
+      "id": "0cb30f68-96a2-4b83-bb76-d2baf216b6a9",
+      "name": "Post Twitter Thread Tool",
+      "type": "@n8n/n8n-nodes-langchain.toolHttpRequest",
+      "typeVersion": 1.1,
+      "position": [-700, 500],
+      "credentials": {
+        "twitterOAuth2Api": { "id": "14", "name": "X (Twitter) account" }
+      }
+    },
+    {
+      "parameters": {
+        "name": "post_linkedin",
+        "description": "Publish a post to the company LinkedIn page. Input: the post text.",
+        "method": "POST",
+        "url": "https://api.linkedin.com/v2/ugcPosts",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "linkedInOAuth2Api",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ { text: $fromAI('postText') } }}"
+      },
+      "id": "7ca0a87f-de97-4c48-a8a2-fdc66dc9693f",
+      "name": "Post LinkedIn Tool",
+      "type": "@n8n/n8n-nodes-langchain.toolHttpRequest",
+      "typeVersion": 1.1,
+      "position": [-580, 500],
+      "credentials": {
+        "linkedInOAuth2Api": { "id": "15", "name": "LinkedIn account" }
+      }
+    },
+    {
+      "parameters": {
+        "name": "draft_newsletter_blurb",
+        "description": "Add a short blurb about the new post to the next newsletter draft. Input: the blurb text.",
+        "workflowId": {
+          "__rl": true,
+          "value": "SUBWORKFLOW_NEWSLETTER_DRAFT_APPEND_ID",
+          "mode": "id"
+        },
+        "workflowInputs": {
+          "mappingMode": "defineBelow",
+          "value": { "blurb": "={{ $fromAI('blurb') }}" }
+        }
+      },
+      "id": "0de224da-95eb-46bf-be1f-6937345c507c",
+      "name": "Draft Newsletter Blurb Tool",
+      "type": "@n8n/n8n-nodes-langchain.toolWorkflow",
+      "typeVersion": 2.1,
+      "position": [-460, 500]
+    },
+    {
+      "parameters": {
+        "name": "log_content_calendar",
+        "description": "Log what was published and where, for the content calendar. Input: a short summary.",
+        "workflowId": {
+          "__rl": true,
+          "value": "SUBWORKFLOW_NOTION_CONTENT_LOG_ID",
+          "mode": "id"
+        },
+        "workflowInputs": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "postUrl": "={{ $('Blog Post Published').item.json.body.postUrl }}",
+            "summary": "={{ $fromAI('summary') }}"
+          }
+        }
+      },
+      "id": "d17a9455-96a6-49c1-bd25-3a2a1219d94a",
+      "name": "Log Content Calendar Tool",
+      "type": "@n8n/n8n-nodes-langchain.toolWorkflow",
+      "typeVersion": 2.1,
+      "position": [-340, 500]
+    }
+  ],
+  "connections": {
+    "Blog Post Published": {
+      "main": [[{ "node": "Fetch Article Content", "type": "main", "index": 0 }]]
+    },
+    "Fetch Article Content": {
+      "main": [[{ "node": "Repurposing Agent", "type": "main", "index": 0 }]]
+    },
+    "OpenAI Chat Model": {
+      "ai_languageModel": [[{ "node": "Repurposing Agent", "type": "ai_languageModel", "index": 0 }]]
+    },
+    "Post Twitter Thread Tool": {
+      "ai_tool": [[{ "node": "Repurposing Agent", "type": "ai_tool", "index": 0 }]]
+    },
+    "Post LinkedIn Tool": {
+      "ai_tool": [[{ "node": "Repurposing Agent", "type": "ai_tool", "index": 0 }]]
+    },
+    "Draft Newsletter Blurb Tool": {
+      "ai_tool": [[{ "node": "Repurposing Agent", "type": "ai_tool", "index": 0 }]]
+    },
+    "Log Content Calendar Tool": {
+      "ai_tool": [[{ "node": "Repurposing Agent", "type": "ai_tool", "index": 0 }]]
+    }
+  },
+  "pinData": {},
+  "meta": {
+    "templateCredsSetupCompleted": false
+  },
+  "id": "content-repurposing-agent-14",
+  "tags": ["agentic-ai", "marketing", "content"]
+}

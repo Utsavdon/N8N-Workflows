@@ -1,0 +1,154 @@
+{
+  "name": "AI Lead Qualification Agent",
+  "nodes": [
+    {
+      "parameters": {
+        "public": true,
+        "mode": "webhook",
+        "options": {
+          "title": "Chat with Sales",
+          "subtitle": "Ask us anything — we'll get you to the right place."
+        }
+      },
+      "id": "17440d5c-f906-4cf5-bc5e-659ac06e0ffb",
+      "name": "Website Chat Trigger",
+      "type": "@n8n/n8n-nodes-langchain.chatTrigger",
+      "typeVersion": 1.1,
+      "position": [-1180, 300],
+      "webhookId": "6ca206ed-aac4-42cc-9b1f-240684bfb86f"
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "={{ $json.chatInput }}",
+        "options": {
+          "systemMessage": "You are a sales development rep qualifying inbound website visitors using BANT (Budget, Authority, Need, Timeline). Ask one question at a time, keep it conversational, never robotic. Once you've gathered their company email, use enrich_company to pull firmographic data. Score the lead as Qualified only if they show a real need, some buying authority or influence, and a timeline within 6 months. If Qualified, use save_lead_to_crm to record them, then use book_meeting to offer available times. If not qualified, politely point them to self-serve resources and do not push for a meeting. Never fabricate calendar availability — always call book_meeting to check real slots.",
+          "maxIterations": 8
+        }
+      },
+      "id": "ac8acfa7-480d-450a-93e3-2388e53468bd",
+      "name": "Qualification Agent",
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 1.7,
+      "position": [-940, 300]
+    },
+    {
+      "parameters": {
+        "model": "gpt-4o",
+        "options": { "temperature": 0.4 }
+      },
+      "id": "e9fc42bd-76ac-440c-87e8-168f75a88734",
+      "name": "OpenAI Chat Model",
+      "type": "@n8n/n8n-nodes-langchain.lmChatOpenAi",
+      "typeVersion": 1.2,
+      "position": [-1020, 520],
+      "credentials": {
+        "openAiApi": { "id": "5", "name": "OpenAI account" }
+      }
+    },
+    {
+      "parameters": {
+        "sessionIdType": "customKey",
+        "sessionKey": "={{ $json.sessionId }}",
+        "contextWindowLength": 20
+      },
+      "id": "47a6895c-7e82-4f1e-afbe-a3229cb20c1a",
+      "name": "Session Memory",
+      "type": "@n8n/n8n-nodes-langchain.memoryBufferWindow",
+      "typeVersion": 1.3,
+      "position": [-900, 520]
+    },
+    {
+      "parameters": {
+        "name": "enrich_company",
+        "description": "Look up firmographic data (company size, industry, revenue estimate) for a given email domain. Input: the domain, e.g. acme.com",
+        "method": "GET",
+        "url": "=https://company.clearbit.com/v2/companies/find?domain={{ $fromAI('domain') }}",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "httpBasicAuth"
+      },
+      "id": "9afd7a88-9043-471c-981a-03d4e6244541",
+      "name": "Enrich Company Tool",
+      "type": "@n8n/n8n-nodes-langchain.toolHttpRequest",
+      "typeVersion": 1.1,
+      "position": [-780, 520],
+      "credentials": {
+        "httpBasicAuth": { "id": "9", "name": "Clearbit account" }
+      }
+    },
+    {
+      "parameters": {
+        "name": "save_lead_to_crm",
+        "description": "Save a qualified lead's details to the CRM. Input: name, email, company, BANT summary.",
+        "workflowId": {
+          "__rl": true,
+          "value": "SUBWORKFLOW_CRM_CREATE_LEAD_ID",
+          "mode": "id"
+        },
+        "workflowInputs": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "name": "={{ $fromAI('name') }}",
+            "email": "={{ $fromAI('email') }}",
+            "company": "={{ $fromAI('company') }}",
+            "bantSummary": "={{ $fromAI('bantSummary') }}"
+          }
+        }
+      },
+      "id": "ae53c65c-bf52-4fe3-b15c-aea7fbb351e1",
+      "name": "Save Lead Tool",
+      "type": "@n8n/n8n-nodes-langchain.toolWorkflow",
+      "typeVersion": 2.1,
+      "position": [-660, 520]
+    },
+    {
+      "parameters": {
+        "name": "book_meeting",
+        "description": "Check real calendar availability and book a discovery call for a qualified lead. Input: lead email, preferred timeframe.",
+        "workflowId": {
+          "__rl": true,
+          "value": "SUBWORKFLOW_BOOK_MEETING_ID",
+          "mode": "id"
+        },
+        "workflowInputs": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "leadEmail": "={{ $fromAI('leadEmail') }}",
+            "preferredTimeframe": "={{ $fromAI('preferredTimeframe') }}"
+          }
+        }
+      },
+      "id": "03b117d7-aa3d-419f-82d4-f0368f6a75d9",
+      "name": "Book Meeting Tool",
+      "type": "@n8n/n8n-nodes-langchain.toolWorkflow",
+      "typeVersion": 2.1,
+      "position": [-540, 520]
+    }
+  ],
+  "connections": {
+    "Website Chat Trigger": {
+      "main": [[{ "node": "Qualification Agent", "type": "main", "index": 0 }]]
+    },
+    "OpenAI Chat Model": {
+      "ai_languageModel": [[{ "node": "Qualification Agent", "type": "ai_languageModel", "index": 0 }]]
+    },
+    "Session Memory": {
+      "ai_memory": [[{ "node": "Qualification Agent", "type": "ai_memory", "index": 0 }]]
+    },
+    "Enrich Company Tool": {
+      "ai_tool": [[{ "node": "Qualification Agent", "type": "ai_tool", "index": 0 }]]
+    },
+    "Save Lead Tool": {
+      "ai_tool": [[{ "node": "Qualification Agent", "type": "ai_tool", "index": 0 }]]
+    },
+    "Book Meeting Tool": {
+      "ai_tool": [[{ "node": "Qualification Agent", "type": "ai_tool", "index": 0 }]]
+    }
+  },
+  "pinData": {},
+  "meta": {
+    "templateCredsSetupCompleted": false
+  },
+  "id": "ai-lead-qualification-agent-10",
+  "tags": ["agentic-ai", "sales", "chat"]
+}

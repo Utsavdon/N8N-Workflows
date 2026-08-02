@@ -1,0 +1,310 @@
+{
+  "name": "Abandoned Cart Recovery - Shopify",
+  "nodes": [
+    {
+      "parameters": {
+        "topic": "checkouts/create"
+      },
+      "id": "fc8c03d1-b580-44da-9ff5-fa49e0006782",
+      "name": "Checkout Started",
+      "type": "n8n-nodes-base.shopifyTrigger",
+      "typeVersion": 1,
+      "position": [-1120, 300],
+      "credentials": {
+        "shopifyApi": {
+          "id": "1",
+          "name": "Shopify account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "amount": 1,
+        "unit": "hours"
+      },
+      "id": "f1af592a-ed04-4011-a782-3b1eca9f8ec8",
+      "name": "Wait 1 Hour",
+      "type": "n8n-nodes-base.wait",
+      "typeVersion": 1.1,
+      "position": [-880, 300],
+      "webhookId": "3f663f96-068b-4e1f-8c83-efe3c6a18647"
+    },
+    {
+      "parameters": {
+        "method": "GET",
+        "url": "={{ 'https://' + $json.myshopify_domain + '/admin/api/2024-01/orders.json?checkout_token=' + $('Checkout Started').item.json.token }}",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "shopifyApi",
+        "options": {}
+      },
+      "id": "2e14cd36-37bf-4111-8d62-fecf9c6f95e2",
+      "name": "Check If Order Placed",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [-660, 300],
+      "credentials": {
+        "shopifyApi": {
+          "id": "1",
+          "name": "Shopify account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose"
+          },
+          "conditions": [
+            {
+              "id": "2e999d81-55cd-4dc4-880a-ed7c20ec5ab3",
+              "leftValue": "={{ $json.orders.length }}",
+              "rightValue": 0,
+              "operator": {
+                "type": "number",
+                "operation": "gt"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "fecd12fb-1e6b-420a-8442-0a372974427e",
+      "name": "Order Placed?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [-440, 300]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "77b8b1ed-b299-4e72-8b52-4aeaf9d1af44",
+              "name": "customerName",
+              "value": "={{ $('Checkout Started').item.json.billing_address?.first_name || 'there' }}",
+              "type": "string"
+            },
+            {
+              "id": "6793306a-65c9-45c8-9dbf-b4ab1b14dd11",
+              "name": "checkoutUrl",
+              "value": "={{ $('Checkout Started').item.json.abandoned_checkout_url }}",
+              "type": "string"
+            },
+            {
+              "id": "9d8ec480-7f49-479d-bf00-74b58249eaae",
+              "name": "customerEmail",
+              "value": "={{ $('Checkout Started').item.json.email }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "9ed06a1b-38c0-4d90-a5e0-e523ec363d06",
+      "name": "Build Reminder Fields",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [-220, 220]
+    },
+    {
+      "parameters": {
+        "sendTo": "={{ $json.customerEmail }}",
+        "subject": "You left something in your cart, {{ $json.customerName }}",
+        "emailType": "html",
+        "message": "=<p>Hi {{ $json.customerName }},</p><p>You left a few items in your cart. Complete your order before they sell out:</p><p><a href=\"{{ $json.checkoutUrl }}\">Finish checkout</a></p>",
+        "options": {}
+      },
+      "id": "63fc342d-c47d-4c84-82e8-3994c7b6de7f",
+      "name": "Send Reminder Email",
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.1,
+      "position": [0, 220],
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "2",
+          "name": "Gmail account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "amount": 23,
+        "unit": "hours"
+      },
+      "id": "6309cdd7-6dbe-4ffb-b260-c4f642c2fc46",
+      "name": "Wait 23 More Hours",
+      "type": "n8n-nodes-base.wait",
+      "typeVersion": 1.1,
+      "position": [220, 220],
+      "webhookId": "618e28c5-7c2f-45e5-a1af-25a16f07d184"
+    },
+    {
+      "parameters": {
+        "method": "GET",
+        "url": "={{ 'https://' + $('Checkout Started').item.json.myshopify_domain + '/admin/api/2024-01/orders.json?checkout_token=' + $('Checkout Started').item.json.token }}",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "shopifyApi",
+        "options": {}
+      },
+      "id": "13e4b162-1ec4-428d-961b-28e8a184df65",
+      "name": "Re-check Order Status",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [440, 220],
+      "credentials": {
+        "shopifyApi": {
+          "id": "1",
+          "name": "Shopify account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose"
+          },
+          "conditions": [
+            {
+              "id": "d56466be-2304-452d-8025-b3619378a0c7",
+              "leftValue": "={{ $json.orders.length }}",
+              "rightValue": 0,
+              "operator": {
+                "type": "number",
+                "operation": "gt"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "bb6b0df9-d58d-44b9-94a6-99e1b20497ea",
+      "name": "Order Placed Yet?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [660, 220]
+    },
+    {
+      "parameters": {
+        "sendTo": "={{ $('Build Reminder Fields').item.json.customerEmail }}",
+        "subject": "Here's 10% off to complete your order",
+        "emailType": "html",
+        "message": "=<p>Hi {{ $('Build Reminder Fields').item.json.customerName }},</p><p>Still thinking it over? Use code <strong>COMEBACK10</strong> for 10% off your cart.</p><p><a href=\"{{ $('Build Reminder Fields').item.json.checkoutUrl }}\">Complete your order</a></p>",
+        "options": {}
+      },
+      "id": "5f37b395-6e89-4642-a51a-19b7adb91d85",
+      "name": "Send Discount Email",
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.1,
+      "position": [880, 140],
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "2",
+          "name": "Gmail account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "append",
+        "documentId": {
+          "__rl": true,
+          "value": "YOUR_GOOGLE_SHEET_ID",
+          "mode": "id"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "Recovery Log",
+          "mode": "name"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "email": "={{ $('Build Reminder Fields').item.json.customerEmail }}",
+            "recovered": "={{ false }}",
+            "timestamp": "={{ $now.toISO() }}"
+          }
+        },
+        "options": {}
+      },
+      "id": "01e92f2b-814b-4885-b19c-f80a0e4675b6",
+      "name": "Log Recovery Attempt",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [880, 320],
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "3",
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "parameters": {},
+      "id": "318b4601-200a-42a4-af26-74ca971d501c",
+      "name": "No Action - Converted",
+      "type": "n8n-nodes-base.noOp",
+      "typeVersion": 1,
+      "position": [-220, 420]
+    },
+    {
+      "parameters": {},
+      "id": "8f66800f-cb38-42fe-9d28-5e3cc0422206",
+      "name": "No Action - Already Converted",
+      "type": "n8n-nodes-base.noOp",
+      "typeVersion": 1,
+      "position": [880, 420]
+    }
+  ],
+  "connections": {
+    "Checkout Started": {
+      "main": [[{ "node": "Wait 1 Hour", "type": "main", "index": 0 }]]
+    },
+    "Wait 1 Hour": {
+      "main": [[{ "node": "Check If Order Placed", "type": "main", "index": 0 }]]
+    },
+    "Check If Order Placed": {
+      "main": [[{ "node": "Order Placed?", "type": "main", "index": 0 }]]
+    },
+    "Order Placed?": {
+      "main": [
+        [{ "node": "No Action - Converted", "type": "main", "index": 0 }],
+        [{ "node": "Build Reminder Fields", "type": "main", "index": 0 }]
+      ]
+    },
+    "Build Reminder Fields": {
+      "main": [[{ "node": "Send Reminder Email", "type": "main", "index": 0 }]]
+    },
+    "Send Reminder Email": {
+      "main": [[{ "node": "Wait 23 More Hours", "type": "main", "index": 0 }]]
+    },
+    "Wait 23 More Hours": {
+      "main": [[{ "node": "Re-check Order Status", "type": "main", "index": 0 }]]
+    },
+    "Re-check Order Status": {
+      "main": [[{ "node": "Order Placed Yet?", "type": "main", "index": 0 }]]
+    },
+    "Order Placed Yet?": {
+      "main": [
+        [{ "node": "No Action - Already Converted", "type": "main", "index": 0 }],
+        [{ "node": "Send Discount Email", "type": "main", "index": 0 }]
+      ]
+    },
+    "Send Discount Email": {
+      "main": [[{ "node": "Log Recovery Attempt", "type": "main", "index": 0 }]]
+    }
+  },
+  "pinData": {},
+  "meta": {
+    "templateCredsSetupCompleted": false
+  },
+  "id": "cart-recovery-workflow-01",
+  "tags": ["e-commerce", "shopify", "email"]
+}

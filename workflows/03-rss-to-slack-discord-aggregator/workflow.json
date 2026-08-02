@@ -1,0 +1,144 @@
+{
+  "name": "RSS to Slack/Discord Aggregator",
+  "nodes": [
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "hours",
+              "hoursInterval": 1
+            }
+          ]
+        }
+      },
+      "id": "105ec39d-350d-4787-bbbe-c82881933808",
+      "name": "Every Hour",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [-1100, 300]
+    },
+    {
+      "parameters": {
+        "url": "https://YOUR_BLOG_OR_NEWS_SOURCE.com/feed.xml",
+        "options": {}
+      },
+      "id": "b8d7798d-24e1-4543-8948-92d829a54a50",
+      "name": "Read RSS Feed",
+      "type": "n8n-nodes-base.rssFeedRead",
+      "typeVersion": 1.1,
+      "position": [-880, 300]
+    },
+    {
+      "parameters": {
+        "jsCode": "// Only forward items published after the last time this workflow ran,\n// so the same story never gets posted twice.\nconst staticData = $getWorkflowStaticData('global');\nconst lastCheckedAt = staticData.lastCheckedAt ? new Date(staticData.lastCheckedAt) : new Date(0);\nconst now = new Date();\n\nconst newItems = $input.all().filter((item) => {\n  const publishedAt = new Date(item.json.isoDate || item.json.pubDate);\n  return publishedAt > lastCheckedAt;\n});\n\nstaticData.lastCheckedAt = now.toISOString();\n\nreturn newItems.map((item) => ({ json: item.json }));"
+      },
+      "id": "9b7f2027-e827-4d43-a8d5-eb3537429525",
+      "name": "Filter Items Since Last Run",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [-660, 300]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "e4f40a2e-c1c9-4f06-9429-766c8ee20320",
+              "name": "title",
+              "value": "={{ $json.title }}",
+              "type": "string"
+            },
+            {
+              "id": "acec5179-efd4-4de1-b60c-b101cefe278a",
+              "name": "link",
+              "value": "={{ $json.link }}",
+              "type": "string"
+            },
+            {
+              "id": "e1a5c7d1-e0b4-4be1-9cbe-2c2f2ed3cd83",
+              "name": "source",
+              "value": "={{ $json.creator || $json.author || 'RSS Feed' }}",
+              "type": "string"
+            },
+            {
+              "id": "d7aa037b-eac8-4c4b-9734-2a8b3c19bbe8",
+              "name": "formattedMessage",
+              "value": "=*New post from {{ $json.creator || $json.author || 'RSS Feed' }}*\n{{ $json.title }}\n{{ $json.link }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "df86d8bd-5173-4eea-b840-f43d156de726",
+      "name": "Format Message",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [-440, 300]
+    },
+    {
+      "parameters": {
+        "content": "={{ $json.formattedMessage }}",
+        "options": {}
+      },
+      "id": "e06a35ac-fb91-40ad-990a-6882176fdcc1",
+      "name": "Post to Discord",
+      "type": "n8n-nodes-base.discord",
+      "typeVersion": 2,
+      "position": [-200, 200],
+      "credentials": {
+        "discordWebhookApi": {
+          "id": "1",
+          "name": "Discord account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "select": "channel",
+        "channelId": {
+          "__rl": true,
+          "value": "content-feed",
+          "mode": "name"
+        },
+        "text": "={{ $json.formattedMessage }}",
+        "otherOptions": {}
+      },
+      "id": "d27aedd0-55d7-447e-a0bf-ae38b42f08aa",
+      "name": "Post to Slack",
+      "type": "n8n-nodes-base.slack",
+      "typeVersion": 2.2,
+      "position": [-200, 400],
+      "credentials": {
+        "slackApi": {
+          "id": "2",
+          "name": "Slack account"
+        }
+      }
+    }
+  ],
+  "connections": {
+    "Every Hour": {
+      "main": [[{ "node": "Read RSS Feed", "type": "main", "index": 0 }]]
+    },
+    "Read RSS Feed": {
+      "main": [[{ "node": "Filter Items Since Last Run", "type": "main", "index": 0 }]]
+    },
+    "Filter Items Since Last Run": {
+      "main": [[{ "node": "Format Message", "type": "main", "index": 0 }]]
+    },
+    "Format Message": {
+      "main": [[
+        { "node": "Post to Discord", "type": "main", "index": 0 },
+        { "node": "Post to Slack", "type": "main", "index": 0 }
+      ]]
+    }
+  },
+  "pinData": {},
+  "meta": {
+    "templateCredsSetupCompleted": false
+  },
+  "id": "rss-to-slack-discord-aggregator-03",
+  "tags": ["content", "marketing", "rss"]
+}

@@ -1,0 +1,223 @@
+{
+  "name": "Daily Multi-Source KPI Report",
+  "nodes": [
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "days",
+              "triggerAtHour": 8
+            }
+          ]
+        }
+      },
+      "id": "2b27921a-1071-4818-b548-d1ee28bb2422",
+      "name": "Every Day at 8am",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [-1180, 320]
+    },
+    {
+      "parameters": {
+        "method": "GET",
+        "url": "https://api.stripe.com/v1/balance_transactions",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "stripeApi",
+        "options": {}
+      },
+      "id": "46dbd7d0-b7dd-4125-9129-34fe2a8cf702",
+      "name": "Get Stripe Revenue",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [-940, 140],
+      "credentials": {
+        "stripeApi": {
+          "id": "1",
+          "name": "Stripe account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://analyticsdata.googleapis.com/v1beta/properties/YOUR_GA4_PROPERTY_ID:runReport",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "googleAnalyticsOAuth2",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ dateRanges: [{ startDate: 'yesterday', endDate: 'yesterday' }], metrics: [{ name: 'sessions' }] }) }}",
+        "options": {}
+      },
+      "id": "2196e012-6910-4579-8f19-608aa6b668af",
+      "name": "Get GA Sessions",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [-940, 320],
+      "credentials": {
+        "googleAnalyticsOAuth2": {
+          "id": "2",
+          "name": "Google Analytics account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "method": "GET",
+        "url": "https://YOUR_HELPDESK.freshdesk.com/api/v2/tickets?status=open",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpBasicAuth",
+        "options": {}
+      },
+      "id": "8b744bcc-4ef7-402c-b6ba-111ac1bbdab6",
+      "name": "Get Open Ticket Count",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [-940, 500],
+      "credentials": {
+        "httpBasicAuth": {
+          "id": "3",
+          "name": "Helpdesk account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "mode": "combine",
+        "combineBy": "combineByPosition",
+        "numberInputs": 3,
+        "options": {}
+      },
+      "id": "456a22bc-fc75-4632-8ee0-aec0eeca2548",
+      "name": "Combine Sources",
+      "type": "n8n-nodes-base.merge",
+      "typeVersion": 3.1,
+      "position": [-680, 320]
+    },
+    {
+      "parameters": {
+        "jsCode": "// Combine the three source responses into one summary, and compute\n// day-over-day deltas against yesterday's stored values.\nconst staticData = $getWorkflowStaticData('global');\nconst previous = staticData.previousSummary || {};\n\nconst stripeData = $('Get Stripe Revenue').first().json;\nconst gaData = $('Get GA Sessions').first().json;\nconst helpdeskData = $('Get Open Ticket Count').first().json;\n\nconst revenue = (stripeData.data || []).reduce((sum, tx) => sum + (tx.amount || 0), 0) / 100;\nconst sessions = Number(gaData.rows?.[0]?.metricValues?.[0]?.value || 0);\nconst openTickets = (helpdeskData || []).length || 0;\n\nconst summary = {\n  date: new Date().toISOString().slice(0, 10),\n  revenue,\n  sessions,\n  openTickets,\n  revenueDelta: revenue - (previous.revenue || 0),\n  sessionsDelta: sessions - (previous.sessions || 0),\n  openTicketsDelta: openTickets - (previous.openTickets || 0)\n};\n\nstaticData.previousSummary = { revenue, sessions, openTickets };\n\nreturn [{ json: summary }];"
+      },
+      "id": "f57d1f0b-0f0f-443e-bd74-4fcc5b85c476",
+      "name": "Compute KPI Summary",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [-460, 320]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "d195cbbb-605e-4f4b-8e06-b77ccc38d295",
+              "name": "reportMessage",
+              "value": "=*Daily KPI Report — {{ $json.date }}*\n:moneybag: Revenue: ${{ $json.revenue.toFixed(2) }} ({{ $json.revenueDelta >= 0 ? '+' : '' }}{{ $json.revenueDelta.toFixed(2) }} vs. yesterday)\n:bar_chart: Sessions: {{ $json.sessions }} ({{ $json.sessionsDelta >= 0 ? '+' : '' }}{{ $json.sessionsDelta }} vs. yesterday)\n:ticket: Open tickets: {{ $json.openTickets }} ({{ $json.openTicketsDelta >= 0 ? '+' : '' }}{{ $json.openTicketsDelta }} vs. yesterday)",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "eff787bb-7be0-4d57-bdbf-4185431f14fb",
+      "name": "Format Report Message",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [-240, 320]
+    },
+    {
+      "parameters": {
+        "select": "channel",
+        "channelId": {
+          "__rl": true,
+          "value": "daily-kpis",
+          "mode": "name"
+        },
+        "text": "={{ $json.reportMessage }}",
+        "otherOptions": {}
+      },
+      "id": "96c29a8a-e7d1-46a4-8ef3-cd99953aa302",
+      "name": "Post KPI Report",
+      "type": "n8n-nodes-base.slack",
+      "typeVersion": 2.2,
+      "position": [-20, 220],
+      "credentials": {
+        "slackApi": {
+          "id": "4",
+          "name": "Slack account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "append",
+        "documentId": {
+          "__rl": true,
+          "value": "YOUR_GOOGLE_SHEET_ID",
+          "mode": "id"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "KPI History",
+          "mode": "name"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "date": "={{ $('Compute KPI Summary').item.json.date }}",
+            "revenue": "={{ $('Compute KPI Summary').item.json.revenue }}",
+            "sessions": "={{ $('Compute KPI Summary').item.json.sessions }}",
+            "openTickets": "={{ $('Compute KPI Summary').item.json.openTickets }}"
+          }
+        },
+        "options": {}
+      },
+      "id": "0bf35da8-dde5-4c23-8c78-caca15f6544b",
+      "name": "Append Historical Row",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [-20, 420],
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "5",
+          "name": "Google Sheets account"
+        }
+      }
+    }
+  ],
+  "connections": {
+    "Every Day at 8am": {
+      "main": [[
+        { "node": "Get Stripe Revenue", "type": "main", "index": 0 },
+        { "node": "Get GA Sessions", "type": "main", "index": 0 },
+        { "node": "Get Open Ticket Count", "type": "main", "index": 0 }
+      ]]
+    },
+    "Get Stripe Revenue": {
+      "main": [[{ "node": "Combine Sources", "type": "main", "index": 0 }]]
+    },
+    "Get GA Sessions": {
+      "main": [[{ "node": "Combine Sources", "type": "main", "index": 1 }]]
+    },
+    "Get Open Ticket Count": {
+      "main": [[{ "node": "Combine Sources", "type": "main", "index": 2 }]]
+    },
+    "Combine Sources": {
+      "main": [[{ "node": "Compute KPI Summary", "type": "main", "index": 0 }]]
+    },
+    "Compute KPI Summary": {
+      "main": [[{ "node": "Format Report Message", "type": "main", "index": 0 }]]
+    },
+    "Format Report Message": {
+      "main": [[
+        { "node": "Post KPI Report", "type": "main", "index": 0 },
+        { "node": "Append Historical Row", "type": "main", "index": 0 }
+      ]]
+    }
+  },
+  "pinData": {},
+  "meta": {
+    "templateCredsSetupCompleted": false
+  },
+  "id": "daily-kpi-report-multi-source-06",
+  "tags": ["reporting", "data", "slack"]
+}

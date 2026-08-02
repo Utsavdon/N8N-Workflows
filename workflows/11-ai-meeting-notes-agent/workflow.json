@@ -1,0 +1,187 @@
+{
+  "name": "AI Meeting Notes Agent",
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "recording-ready",
+        "options": {}
+      },
+      "id": "0c185224-f024-411d-a4cd-81ba8d21385e",
+      "name": "Recording Ready Webhook",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [-1180, 300],
+      "webhookId": "5fa93b99-a1d7-4eff-a988-eeec5ac10230"
+    },
+    {
+      "parameters": {
+        "method": "GET",
+        "url": "={{ $json.body.recordingUrl }}",
+        "options": { "response": { "response": { "responseFormat": "file" } } }
+      },
+      "id": "979b20f7-07f3-4a34-a2c4-6c83ca1c48b9",
+      "name": "Download Recording",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [-960, 300]
+    },
+    {
+      "parameters": {
+        "resource": "audio",
+        "operation": "transcribe",
+        "options": { "language": "en" }
+      },
+      "id": "e254e508-d6b9-4b3f-9aa0-73d20a04989d",
+      "name": "Transcribe Audio",
+      "type": "n8n-nodes-base.openAi",
+      "typeVersion": 1.6,
+      "position": [-740, 300],
+      "credentials": {
+        "openAiApi": { "id": "5", "name": "OpenAI account" }
+      }
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "=Summarize this meeting transcript. Extract a concise summary, key decisions made, and action items with an owner and due date if mentioned.\n\nTranscript:\n{{ $json.text }}",
+        "hasOutputParser": true
+      },
+      "id": "9e0b7402-4ee7-4b87-a81d-a01c3483df00",
+      "name": "Summarize Meeting",
+      "type": "@n8n/n8n-nodes-langchain.chainLlm",
+      "typeVersion": 1.6,
+      "position": [-520, 300]
+    },
+    {
+      "parameters": {
+        "model": "gpt-4o",
+        "options": { "temperature": 0.2 }
+      },
+      "id": "89efde6b-7b4e-4ef6-a267-e558cc17a767",
+      "name": "OpenAI Chat Model",
+      "type": "@n8n/n8n-nodes-langchain.lmChatOpenAi",
+      "typeVersion": 1.2,
+      "position": [-560, 480],
+      "credentials": {
+        "openAiApi": { "id": "5", "name": "OpenAI account" }
+      }
+    },
+    {
+      "parameters": {
+        "schemaType": "manual",
+        "inputSchema": "{\n  \"type\": \"object\",\n  \"properties\": {\n    \"summary\": { \"type\": \"string\" },\n    \"decisions\": { \"type\": \"array\", \"items\": { \"type\": \"string\" } },\n    \"actionItems\": {\n      \"type\": \"array\",\n      \"items\": {\n        \"type\": \"object\",\n        \"properties\": {\n          \"owner\": { \"type\": \"string\" },\n          \"task\": { \"type\": \"string\" },\n          \"dueDate\": { \"type\": \"string\" }\n        }\n      }\n    }\n  }\n}"
+      },
+      "id": "99e417b1-56dd-43e0-bccf-41b8b8eff78f",
+      "name": "Structured Output Parser",
+      "type": "@n8n/n8n-nodes-langchain.outputParserStructured",
+      "typeVersion": 1.2,
+      "position": [-420, 480]
+    },
+    {
+      "parameters": {
+        "resource": "databasePage",
+        "operation": "create",
+        "databaseId": {
+          "__rl": true,
+          "value": "YOUR_NOTION_MEETING_NOTES_DB_ID",
+          "mode": "id"
+        },
+        "title": "=Meeting Notes - {{ $now.toFormat('yyyy-MM-dd') }}",
+        "propertiesUi": {
+          "propertyValues": [
+            { "key": "Summary", "textValue": "={{ $json.output.summary }}" }
+          ]
+        }
+      },
+      "id": "de9e8ea6-d308-4a1a-822e-b73a87cba425",
+      "name": "Create Notion Page",
+      "type": "n8n-nodes-base.notion",
+      "typeVersion": 2.2,
+      "position": [-260, 200],
+      "credentials": {
+        "notionApi": { "id": "10", "name": "Notion account" }
+      }
+    },
+    {
+      "parameters": {
+        "select": "channel",
+        "channelId": { "__rl": true, "value": "C0000000", "mode": "id" },
+        "text": "=📝 *Meeting Summary*\n{{ $json.output.summary }}\n\n*Decisions:*\n{{ $json.output.decisions.join('\\n- ') }}"
+      },
+      "id": "3280d350-005b-4a94-b58b-72827a22a0cd",
+      "name": "Post Summary to Slack",
+      "type": "n8n-nodes-base.slack",
+      "typeVersion": 2.3,
+      "position": [-260, 340],
+      "credentials": {
+        "slackApi": { "id": "4", "name": "Slack account" }
+      }
+    },
+    {
+      "parameters": {
+        "fieldToSplitOut": "output.actionItems",
+        "options": {}
+      },
+      "id": "1455f048-b59e-469f-8247-e0779ef2db90",
+      "name": "Split Action Items",
+      "type": "n8n-nodes-base.splitOut",
+      "typeVersion": 1,
+      "position": [-260, 480]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.linear.app/graphql",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "linearApi",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ { query: 'mutation IssueCreate($title: String!) { issueCreate(input: { title: $title }) { success } }', variables: { title: $json.task + ' (' + $json.owner + ')' } } }}"
+      },
+      "id": "e55eafb0-fc36-40aa-8954-5095f7bebd72",
+      "name": "Create Task",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [-40, 480],
+      "credentials": {
+        "linearApi": { "id": "11", "name": "Linear account" }
+      }
+    }
+  ],
+  "connections": {
+    "Recording Ready Webhook": {
+      "main": [[{ "node": "Download Recording", "type": "main", "index": 0 }]]
+    },
+    "Download Recording": {
+      "main": [[{ "node": "Transcribe Audio", "type": "main", "index": 0 }]]
+    },
+    "Transcribe Audio": {
+      "main": [[{ "node": "Summarize Meeting", "type": "main", "index": 0 }]]
+    },
+    "Summarize Meeting": {
+      "main": [
+        [
+          { "node": "Create Notion Page", "type": "main", "index": 0 },
+          { "node": "Post Summary to Slack", "type": "main", "index": 0 },
+          { "node": "Split Action Items", "type": "main", "index": 0 }
+        ]
+      ]
+    },
+    "OpenAI Chat Model": {
+      "ai_languageModel": [[{ "node": "Summarize Meeting", "type": "ai_languageModel", "index": 0 }]]
+    },
+    "Structured Output Parser": {
+      "ai_outputParser": [[{ "node": "Summarize Meeting", "type": "ai_outputParser", "index": 0 }]]
+    },
+    "Split Action Items": {
+      "main": [[{ "node": "Create Task", "type": "main", "index": 0 }]]
+    }
+  },
+  "pinData": {},
+  "meta": {
+    "templateCredsSetupCompleted": false
+  },
+  "id": "ai-meeting-notes-agent-11",
+  "tags": ["agentic-ai", "productivity", "transcription"]
+}
