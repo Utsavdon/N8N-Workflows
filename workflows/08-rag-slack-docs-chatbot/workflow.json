@@ -3,7 +3,9 @@
   "nodes": [
     {
       "parameters": {
-        "trigger": ["app_mention"],
+        "trigger": [
+          "app_mention"
+        ],
         "channelId": {
           "__rl": true,
           "value": "C0000000",
@@ -14,9 +16,15 @@
       "name": "Slack Mention Trigger",
       "type": "n8n-nodes-base.slackTrigger",
       "typeVersion": 1,
-      "position": [-1200, 280],
+      "position": [
+        -1200,
+        280
+      ],
       "credentials": {
-        "slackApi": { "id": "4", "name": "Slack account" }
+        "slackApi": {
+          "id": "4",
+          "name": "Slack account"
+        }
       }
     },
     {
@@ -32,20 +40,31 @@
       "name": "Docs Agent",
       "type": "@n8n/n8n-nodes-langchain.agent",
       "typeVersion": 1.7,
-      "position": [-960, 280]
+      "position": [
+        -960,
+        280
+      ]
     },
     {
       "parameters": {
         "model": "gpt-4o",
-        "options": { "temperature": 0.2 }
+        "options": {
+          "temperature": 0.2
+        }
       },
       "id": "11774c2a-02e8-4df6-b5ab-f561ae12f999",
       "name": "OpenAI Chat Model",
       "type": "@n8n/n8n-nodes-langchain.lmChatOpenAi",
       "typeVersion": 1.2,
-      "position": [-1020, 500],
+      "position": [
+        -1020,
+        500
+      ],
       "credentials": {
-        "openAiApi": { "id": "5", "name": "OpenAI account" }
+        "openAiApi": {
+          "id": "5",
+          "name": "OpenAI account"
+        }
       }
     },
     {
@@ -58,36 +77,36 @@
       "name": "Thread Memory",
       "type": "@n8n/n8n-nodes-langchain.memoryBufferWindow",
       "typeVersion": 1.3,
-      "position": [-880, 500]
+      "position": [
+        -880,
+        500
+      ]
     },
     {
       "parameters": {
-        "name": "company_docs",
-        "description": "Search internal company documentation (policies, wikis, product docs) for information relevant to the user's question. Input should be a natural-language query."
-      },
-      "id": "58e022d2-b6f0-4527-a96c-3425bd1c0f01",
-      "name": "Company Docs Tool",
-      "type": "@n8n/n8n-nodes-langchain.toolVectorStore",
-      "typeVersion": 1.1,
-      "position": [-740, 500]
-    },
-    {
-      "parameters": {
-        "mode": "retrieve",
+        "mode": "retrieve-as-tool",
         "pineconeIndex": {
           "__rl": true,
           "value": "company-docs",
           "mode": "list"
         },
+        "toolName": "company_docs",
+        "toolDescription": "Search internal company documentation (policies, wikis, product docs) for information relevant to the user's question. Input should be a natural-language query.",
         "topK": 5
       },
       "id": "42301afd-cb78-4490-87ab-df03bb14b85f",
       "name": "Docs Vector Store (Retrieve)",
       "type": "@n8n/n8n-nodes-langchain.vectorStorePinecone",
       "typeVersion": 1.1,
-      "position": [-600, 620],
+      "position": [
+        -600,
+        620
+      ],
       "credentials": {
-        "pineconeApi": { "id": "6", "name": "Pinecone account" }
+        "pineconeApi": {
+          "id": "6",
+          "name": "Pinecone account"
+        }
       }
     },
     {
@@ -98,9 +117,15 @@
       "name": "Embeddings OpenAI (Query)",
       "type": "@n8n/n8n-nodes-langchain.embeddingsOpenAi",
       "typeVersion": 1.2,
-      "position": [-600, 760],
+      "position": [
+        -600,
+        760
+      ],
       "credentials": {
-        "openAiApi": { "id": "5", "name": "OpenAI account" }
+        "openAiApi": {
+          "id": "5",
+          "name": "OpenAI account"
+        }
       }
     },
     {
@@ -120,14 +145,26 @@
       "name": "Post Reply in Thread",
       "type": "n8n-nodes-base.slack",
       "typeVersion": 2.3,
-      "position": [-720, 280],
+      "position": [
+        -720,
+        280
+      ],
       "credentials": {
-        "slackApi": { "id": "4", "name": "Slack account" }
+        "slackApi": {
+          "id": "4",
+          "name": "Slack account"
+        }
       }
     },
     {
       "parameters": {
-        "pollTimes": { "item": [{ "mode": "everyHour" }] },
+        "pollTimes": {
+          "item": [
+            {
+              "mode": "everyHour"
+            }
+          ]
+        },
         "triggerOn": "specificFolder",
         "folderToWatch": {
           "__rl": true,
@@ -140,9 +177,15 @@
       "name": "Doc Source Trigger",
       "type": "n8n-nodes-base.googleDriveTrigger",
       "typeVersion": 1,
-      "position": [-1200, 900],
+      "position": [
+        -1200,
+        900
+      ],
       "credentials": {
-        "googleDriveOAuth2Api": { "id": "7", "name": "Google Drive account" }
+        "googleDriveOAuth2Api": {
+          "id": "7",
+          "name": "Google Drive account"
+        }
       }
     },
     {
@@ -158,9 +201,15 @@
       "name": "Download File",
       "type": "n8n-nodes-base.googleDrive",
       "typeVersion": 3,
-      "position": [-960, 900],
+      "position": [
+        -960,
+        900
+      ],
       "credentials": {
-        "googleDriveOAuth2Api": { "id": "7", "name": "Google Drive account" }
+        "googleDriveOAuth2Api": {
+          "id": "7",
+          "name": "Google Drive account"
+        }
       }
     },
     {
@@ -176,9 +225,15 @@
       "name": "Docs Vector Store Insert",
       "type": "@n8n/n8n-nodes-langchain.vectorStorePinecone",
       "typeVersion": 1.1,
-      "position": [-720, 900],
+      "position": [
+        -720,
+        900
+      ],
       "credentials": {
-        "pineconeApi": { "id": "6", "name": "Pinecone account" }
+        "pineconeApi": {
+          "id": "6",
+          "name": "Pinecone account"
+        }
       }
     },
     {
@@ -190,7 +245,10 @@
       "name": "Docs Loader",
       "type": "@n8n/n8n-nodes-langchain.documentDefaultDataLoader",
       "typeVersion": 1.1,
-      "position": [-720, 1060]
+      "position": [
+        -720,
+        1060
+      ]
     },
     {
       "parameters": {
@@ -201,7 +259,10 @@
       "name": "Recursive Splitter",
       "type": "@n8n/n8n-nodes-langchain.textSplitterRecursiveCharacterTextSplitter",
       "typeVersion": 1,
-      "position": [-620, 1160]
+      "position": [
+        -620,
+        1160
+      ]
     },
     {
       "parameters": {
@@ -211,54 +272,144 @@
       "name": "Embeddings OpenAI (Insert)",
       "type": "@n8n/n8n-nodes-langchain.embeddingsOpenAi",
       "typeVersion": 1.2,
-      "position": [-580, 900],
+      "position": [
+        -580,
+        900
+      ],
       "credentials": {
-        "openAiApi": { "id": "5", "name": "OpenAI account" }
+        "openAiApi": {
+          "id": "5",
+          "name": "OpenAI account"
+        }
       }
     }
   ],
   "connections": {
     "Slack Mention Trigger": {
-      "main": [[{ "node": "Docs Agent", "type": "main", "index": 0 }]]
+      "main": [
+        [
+          {
+            "node": "Docs Agent",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
     },
     "Docs Agent": {
-      "main": [[{ "node": "Post Reply in Thread", "type": "main", "index": 0 }]]
+      "main": [
+        [
+          {
+            "node": "Post Reply in Thread",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
     },
     "OpenAI Chat Model": {
-      "ai_languageModel": [[{ "node": "Docs Agent", "type": "ai_languageModel", "index": 0 }]]
+      "ai_languageModel": [
+        [
+          {
+            "node": "Docs Agent",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
     },
     "Thread Memory": {
-      "ai_memory": [[{ "node": "Docs Agent", "type": "ai_memory", "index": 0 }]]
-    },
-    "Company Docs Tool": {
-      "ai_tool": [[{ "node": "Docs Agent", "type": "ai_tool", "index": 0 }]]
+      "ai_memory": [
+        [
+          {
+            "node": "Docs Agent",
+            "type": "ai_memory",
+            "index": 0
+          }
+        ]
+      ]
     },
     "Docs Vector Store (Retrieve)": {
-      "ai_vectorStore": [[{ "node": "Company Docs Tool", "type": "ai_vectorStore", "index": 0 }]]
+      "ai_tool": [
+        [
+          {
+            "node": "Docs Agent",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
     },
     "Embeddings OpenAI (Query)": {
-      "ai_embedding": [[{ "node": "Docs Vector Store (Retrieve)", "type": "ai_embedding", "index": 0 }]]
+      "ai_embedding": [
+        [
+          {
+            "node": "Docs Vector Store (Retrieve)",
+            "type": "ai_embedding",
+            "index": 0
+          }
+        ]
+      ]
     },
     "Doc Source Trigger": {
-      "main": [[{ "node": "Download File", "type": "main", "index": 0 }]]
+      "main": [
+        [
+          {
+            "node": "Download File",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
     },
     "Download File": {
-      "main": [[{ "node": "Docs Vector Store Insert", "type": "main", "index": 0 }]]
+      "main": [
+        [
+          {
+            "node": "Docs Vector Store Insert",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
     },
     "Docs Loader": {
-      "ai_document": [[{ "node": "Docs Vector Store Insert", "type": "ai_document", "index": 0 }]]
+      "ai_document": [
+        [
+          {
+            "node": "Docs Vector Store Insert",
+            "type": "ai_document",
+            "index": 0
+          }
+        ]
+      ]
     },
     "Recursive Splitter": {
-      "ai_textSplitter": [[{ "node": "Docs Loader", "type": "ai_textSplitter", "index": 0 }]]
+      "ai_textSplitter": [
+        [
+          {
+            "node": "Docs Loader",
+            "type": "ai_textSplitter",
+            "index": 0
+          }
+        ]
+      ]
     },
     "Embeddings OpenAI (Insert)": {
-      "ai_embedding": [[{ "node": "Docs Vector Store Insert", "type": "ai_embedding", "index": 0 }]]
+      "ai_embedding": [
+        [
+          {
+            "node": "Docs Vector Store Insert",
+            "type": "ai_embedding",
+            "index": 0
+          }
+        ]
+      ]
     }
   },
   "pinData": {},
   "meta": {
     "templateCredsSetupCompleted": false
   },
-  "id": "rag-slack-docs-chatbot-08",
-  "tags": ["agentic-ai", "rag", "slack", "vector-store"]
+  "id": "rag-slack-docs-chatbot-08"
 }

@@ -11,7 +11,10 @@
       "name": "Blog Post Published",
       "type": "n8n-nodes-base.webhook",
       "typeVersion": 2,
-      "position": [-1180, 300],
+      "position": [
+        -1180,
+        300
+      ],
       "webhookId": "98aec8f8-346b-4111-80c3-e3e9d1d4a66b"
     },
     {
@@ -24,7 +27,10 @@
       "name": "Fetch Article Content",
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.2,
-      "position": [-960, 300]
+      "position": [
+        -960,
+        300
+      ]
     },
     {
       "parameters": {
@@ -39,62 +45,83 @@
       "name": "Repurposing Agent",
       "type": "@n8n/n8n-nodes-langchain.agent",
       "typeVersion": 1.7,
-      "position": [-740, 300]
+      "position": [
+        -740,
+        300
+      ]
     },
     {
       "parameters": {
         "model": "gpt-4o",
-        "options": { "temperature": 0.7 }
+        "options": {
+          "temperature": 0.7
+        }
       },
       "id": "855a7be7-0677-4ee3-b396-a335706626b1",
       "name": "OpenAI Chat Model",
       "type": "@n8n/n8n-nodes-langchain.lmChatOpenAi",
       "typeVersion": 1.2,
-      "position": [-820, 500],
+      "position": [
+        -820,
+        500
+      ],
       "credentials": {
-        "openAiApi": { "id": "5", "name": "OpenAI account" }
+        "openAiApi": {
+          "id": "5",
+          "name": "OpenAI account"
+        }
       }
     },
     {
       "parameters": {
-        "name": "post_twitter_thread",
-        "description": "Publish a thread on X/Twitter. Input: an array of tweet strings, each under 280 characters, in posting order.",
         "method": "POST",
         "url": "https://api.x.com/2/tweets",
         "authentication": "predefinedCredentialType",
         "nodeCredentialType": "twitterOAuth2Api",
         "sendBody": true,
         "specifyBody": "json",
-        "jsonBody": "={{ { tweets: $fromAI('tweets') } }}"
+        "jsonBody": "={{ { tweets: $fromAI('tweets') } }}",
+        "toolDescription": "Publish a thread on X/Twitter. Input: an array of tweet strings, each under 280 characters, in posting order."
       },
       "id": "0cb30f68-96a2-4b83-bb76-d2baf216b6a9",
-      "name": "Post Twitter Thread Tool",
+      "name": "post_twitter_thread",
       "type": "@n8n/n8n-nodes-langchain.toolHttpRequest",
       "typeVersion": 1.1,
-      "position": [-700, 500],
+      "position": [
+        -700,
+        500
+      ],
       "credentials": {
-        "twitterOAuth2Api": { "id": "14", "name": "X (Twitter) account" }
+        "twitterOAuth2Api": {
+          "id": "14",
+          "name": "X (Twitter) account"
+        }
       }
     },
     {
       "parameters": {
-        "name": "post_linkedin",
-        "description": "Publish a post to the company LinkedIn page. Input: the post text.",
         "method": "POST",
         "url": "https://api.linkedin.com/v2/ugcPosts",
         "authentication": "predefinedCredentialType",
         "nodeCredentialType": "linkedInOAuth2Api",
         "sendBody": true,
         "specifyBody": "json",
-        "jsonBody": "={{ { text: $fromAI('postText') } }}"
+        "jsonBody": "={{ { text: $fromAI('postText') } }}",
+        "toolDescription": "Publish a post to the company LinkedIn page. Input: the post text."
       },
       "id": "7ca0a87f-de97-4c48-a8a2-fdc66dc9693f",
-      "name": "Post LinkedIn Tool",
+      "name": "post_linkedin",
       "type": "@n8n/n8n-nodes-langchain.toolHttpRequest",
       "typeVersion": 1.1,
-      "position": [-580, 500],
+      "position": [
+        -580,
+        500
+      ],
       "credentials": {
-        "linkedInOAuth2Api": { "id": "15", "name": "LinkedIn account" }
+        "linkedInOAuth2Api": {
+          "id": "15",
+          "name": "LinkedIn account"
+        }
       }
     },
     {
@@ -108,14 +135,19 @@
         },
         "workflowInputs": {
           "mappingMode": "defineBelow",
-          "value": { "blurb": "={{ $fromAI('blurb') }}" }
+          "value": {
+            "blurb": "={{ $fromAI('blurb') }}"
+          }
         }
       },
       "id": "0de224da-95eb-46bf-be1f-6937345c507c",
       "name": "Draft Newsletter Blurb Tool",
       "type": "@n8n/n8n-nodes-langchain.toolWorkflow",
       "typeVersion": 2.1,
-      "position": [-460, 500]
+      "position": [
+        -460,
+        500
+      ]
     },
     {
       "parameters": {
@@ -138,36 +170,94 @@
       "name": "Log Content Calendar Tool",
       "type": "@n8n/n8n-nodes-langchain.toolWorkflow",
       "typeVersion": 2.1,
-      "position": [-340, 500]
+      "position": [
+        -340,
+        500
+      ]
     }
   ],
   "connections": {
     "Blog Post Published": {
-      "main": [[{ "node": "Fetch Article Content", "type": "main", "index": 0 }]]
+      "main": [
+        [
+          {
+            "node": "Fetch Article Content",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
     },
     "Fetch Article Content": {
-      "main": [[{ "node": "Repurposing Agent", "type": "main", "index": 0 }]]
+      "main": [
+        [
+          {
+            "node": "Repurposing Agent",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
     },
     "OpenAI Chat Model": {
-      "ai_languageModel": [[{ "node": "Repurposing Agent", "type": "ai_languageModel", "index": 0 }]]
+      "ai_languageModel": [
+        [
+          {
+            "node": "Repurposing Agent",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
     },
-    "Post Twitter Thread Tool": {
-      "ai_tool": [[{ "node": "Repurposing Agent", "type": "ai_tool", "index": 0 }]]
+    "post_twitter_thread": {
+      "ai_tool": [
+        [
+          {
+            "node": "Repurposing Agent",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
     },
-    "Post LinkedIn Tool": {
-      "ai_tool": [[{ "node": "Repurposing Agent", "type": "ai_tool", "index": 0 }]]
+    "post_linkedin": {
+      "ai_tool": [
+        [
+          {
+            "node": "Repurposing Agent",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
     },
     "Draft Newsletter Blurb Tool": {
-      "ai_tool": [[{ "node": "Repurposing Agent", "type": "ai_tool", "index": 0 }]]
+      "ai_tool": [
+        [
+          {
+            "node": "Repurposing Agent",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
     },
     "Log Content Calendar Tool": {
-      "ai_tool": [[{ "node": "Repurposing Agent", "type": "ai_tool", "index": 0 }]]
+      "ai_tool": [
+        [
+          {
+            "node": "Repurposing Agent",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
     }
   },
   "pinData": {},
   "meta": {
     "templateCredsSetupCompleted": false
   },
-  "id": "content-repurposing-agent-14",
-  "tags": ["agentic-ai", "marketing", "content"]
+  "id": "content-repurposing-agent-14"
 }

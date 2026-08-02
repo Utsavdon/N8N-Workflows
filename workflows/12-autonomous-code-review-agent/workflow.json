@@ -3,29 +3,52 @@
   "nodes": [
     {
       "parameters": {
-        "owner": { "__rl": true, "value": "your-org", "mode": "list" },
-        "repository": { "__rl": true, "value": "your-repo", "mode": "list" },
-        "events": ["pull_request"]
+        "owner": {
+          "__rl": true,
+          "value": "your-org",
+          "mode": "list"
+        },
+        "repository": {
+          "__rl": true,
+          "value": "your-repo",
+          "mode": "list"
+        },
+        "events": [
+          "pull_request"
+        ]
       },
       "id": "4007c409-00cd-4bdc-9ab2-ae974eef08a3",
       "name": "PR Opened or Updated",
       "type": "n8n-nodes-base.githubTrigger",
       "typeVersion": 1,
-      "position": [-1180, 300],
+      "position": [
+        -1180,
+        300
+      ],
       "credentials": {
-        "githubApi": { "id": "12", "name": "GitHub account" }
+        "githubApi": {
+          "id": "12",
+          "name": "GitHub account"
+        }
       }
     },
     {
       "parameters": {
         "conditions": {
-          "options": { "caseSensitive": true, "leftValue": "", "typeValidation": "loose" },
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose"
+          },
           "conditions": [
             {
               "id": "4e2a602a-e1b4-4344-8a32-67ff1ee867f6",
               "leftValue": "={{ $json.action }}",
               "rightValue": "opened,synchronize,ready_for_review",
-              "operator": { "type": "string", "operation": "regex" }
+              "operator": {
+                "type": "string",
+                "operation": "regex"
+              }
             }
           ],
           "combinator": "and"
@@ -36,7 +59,10 @@
       "name": "Is Reviewable Event?",
       "type": "n8n-nodes-base.if",
       "typeVersion": 2.2,
-      "position": [-960, 300]
+      "position": [
+        -960,
+        300
+      ]
     },
     {
       "parameters": {
@@ -48,9 +74,15 @@
       "name": "Fetch PR Diff",
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.2,
-      "position": [-740, 220],
+      "position": [
+        -740,
+        220
+      ],
       "credentials": {
-        "githubApi": { "id": "12", "name": "GitHub account" }
+        "githubApi": {
+          "id": "12",
+          "name": "GitHub account"
+        }
       }
     },
     {
@@ -66,87 +98,121 @@
       "name": "Code Review Agent",
       "type": "@n8n/n8n-nodes-langchain.agent",
       "typeVersion": 1.7,
-      "position": [-520, 220]
+      "position": [
+        -520,
+        220
+      ]
     },
     {
       "parameters": {
         "model": "gpt-4o",
-        "options": { "temperature": 0 }
+        "options": {
+          "temperature": 0
+        }
       },
       "id": "e085fe7d-7dda-4ade-9b4b-52b1073bb299",
       "name": "OpenAI Chat Model",
       "type": "@n8n/n8n-nodes-langchain.lmChatOpenAi",
       "typeVersion": 1.2,
-      "position": [-600, 420],
+      "position": [
+        -600,
+        420
+      ],
       "credentials": {
-        "openAiApi": { "id": "5", "name": "OpenAI account" }
+        "openAiApi": {
+          "id": "5",
+          "name": "OpenAI account"
+        }
       }
     },
     {
       "parameters": {
-        "name": "get_file_content",
-        "description": "Fetch the full current content of a file in the repo for additional context beyond the diff hunk. Input: file path.",
         "method": "GET",
         "url": "=https://api.github.com/repos/{{ $('PR Opened or Updated').item.json.repository.full_name }}/contents/{{ $fromAI('filePath') }}?ref={{ $('PR Opened or Updated').item.json.pull_request.head.sha }}",
         "authentication": "predefinedCredentialType",
-        "nodeCredentialType": "githubApi"
+        "nodeCredentialType": "githubApi",
+        "toolDescription": "Fetch the full current content of a file in the repo for additional context beyond the diff hunk. Input: file path."
       },
       "id": "d8a5ec8a-0b1b-4ffe-80eb-954fdd58ecec",
-      "name": "Get File Content Tool",
+      "name": "get_file_content",
       "type": "@n8n/n8n-nodes-langchain.toolHttpRequest",
       "typeVersion": 1.1,
-      "position": [-460, 420],
+      "position": [
+        -460,
+        420
+      ],
       "credentials": {
-        "githubApi": { "id": "12", "name": "GitHub account" }
+        "githubApi": {
+          "id": "12",
+          "name": "GitHub account"
+        }
       }
     },
     {
       "parameters": {
-        "name": "post_inline_comment",
-        "description": "Post an inline review comment on a specific file and line of the PR. Input: filePath, line number, and comment body.",
         "method": "POST",
         "url": "=https://api.github.com/repos/{{ $('PR Opened or Updated').item.json.repository.full_name }}/pulls/{{ $('PR Opened or Updated').item.json.pull_request.number }}/comments",
         "authentication": "predefinedCredentialType",
         "nodeCredentialType": "githubApi",
         "sendBody": true,
         "specifyBody": "json",
-        "jsonBody": "={{ { body: $fromAI('comment'), path: $fromAI('filePath'), line: $fromAI('line'), commit_id: $('PR Opened or Updated').item.json.pull_request.head.sha } }}"
+        "jsonBody": "={{ { body: $fromAI('comment'), path: $fromAI('filePath'), line: $fromAI('line'), commit_id: $('PR Opened or Updated').item.json.pull_request.head.sha } }}",
+        "toolDescription": "Post an inline review comment on a specific file and line of the PR. Input: filePath, line number, and comment body."
       },
       "id": "f2b5baf6-8093-4a13-953f-b6036f03fa9d",
-      "name": "Post Inline Comment Tool",
+      "name": "post_inline_comment",
       "type": "@n8n/n8n-nodes-langchain.toolHttpRequest",
       "typeVersion": 1.1,
-      "position": [-320, 420],
+      "position": [
+        -320,
+        420
+      ],
       "credentials": {
-        "githubApi": { "id": "12", "name": "GitHub account" }
+        "githubApi": {
+          "id": "12",
+          "name": "GitHub account"
+        }
       }
     },
     {
       "parameters": {
-        "name": "submit_review",
-        "description": "Submit the final review verdict for this PR. Input: event (APPROVE or REQUEST_CHANGES) and a summary body.",
         "method": "POST",
         "url": "=https://api.github.com/repos/{{ $('PR Opened or Updated').item.json.repository.full_name }}/pulls/{{ $('PR Opened or Updated').item.json.pull_request.number }}/reviews",
         "authentication": "predefinedCredentialType",
         "nodeCredentialType": "githubApi",
         "sendBody": true,
         "specifyBody": "json",
-        "jsonBody": "={{ { event: $fromAI('event'), body: $fromAI('summary') } }}"
+        "jsonBody": "={{ { event: $fromAI('event'), body: $fromAI('summary') } }}",
+        "toolDescription": "Submit the final review verdict for this PR. Input: event (APPROVE or REQUEST_CHANGES) and a summary body."
       },
       "id": "4b90f10c-6ce2-496d-af8f-ed80e3f377c9",
-      "name": "Submit Review Tool",
+      "name": "submit_review",
       "type": "@n8n/n8n-nodes-langchain.toolHttpRequest",
       "typeVersion": 1.1,
-      "position": [-180, 420],
+      "position": [
+        -180,
+        420
+      ],
       "credentials": {
-        "githubApi": { "id": "12", "name": "GitHub account" }
+        "githubApi": {
+          "id": "12",
+          "name": "GitHub account"
+        }
       }
     },
     {
       "parameters": {
         "operation": "append",
-        "documentId": { "__rl": true, "value": "YOUR_GOOGLE_SHEET_ID", "mode": "id" },
-        "sheetName": { "__rl": true, "value": "Review Log", "mode": "name" },
+        "documentId": {
+          "__rl": true,
+          "value": "YOUR_GOOGLE_SHEET_ID",
+          "mode": "id"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "Review Log",
+          "mode": "name"
+        },
         "columns": {
           "mappingMode": "defineBelow",
           "value": {
@@ -161,42 +227,111 @@
       "name": "Log Review",
       "type": "n8n-nodes-base.googleSheets",
       "typeVersion": 4.5,
-      "position": [-300, 220],
+      "position": [
+        -300,
+        220
+      ],
       "credentials": {
-        "googleSheetsOAuth2Api": { "id": "3", "name": "Google Sheets account" }
+        "googleSheetsOAuth2Api": {
+          "id": "3",
+          "name": "Google Sheets account"
+        }
       }
     }
   ],
   "connections": {
     "PR Opened or Updated": {
-      "main": [[{ "node": "Is Reviewable Event?", "type": "main", "index": 0 }]]
+      "main": [
+        [
+          {
+            "node": "Is Reviewable Event?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
     },
     "Is Reviewable Event?": {
-      "main": [[{ "node": "Fetch PR Diff", "type": "main", "index": 0 }]]
+      "main": [
+        [
+          {
+            "node": "Fetch PR Diff",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
     },
     "Fetch PR Diff": {
-      "main": [[{ "node": "Code Review Agent", "type": "main", "index": 0 }]]
+      "main": [
+        [
+          {
+            "node": "Code Review Agent",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
     },
     "Code Review Agent": {
-      "main": [[{ "node": "Log Review", "type": "main", "index": 0 }]]
+      "main": [
+        [
+          {
+            "node": "Log Review",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
     },
     "OpenAI Chat Model": {
-      "ai_languageModel": [[{ "node": "Code Review Agent", "type": "ai_languageModel", "index": 0 }]]
+      "ai_languageModel": [
+        [
+          {
+            "node": "Code Review Agent",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
     },
-    "Get File Content Tool": {
-      "ai_tool": [[{ "node": "Code Review Agent", "type": "ai_tool", "index": 0 }]]
+    "get_file_content": {
+      "ai_tool": [
+        [
+          {
+            "node": "Code Review Agent",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
     },
-    "Post Inline Comment Tool": {
-      "ai_tool": [[{ "node": "Code Review Agent", "type": "ai_tool", "index": 0 }]]
+    "post_inline_comment": {
+      "ai_tool": [
+        [
+          {
+            "node": "Code Review Agent",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
     },
-    "Submit Review Tool": {
-      "ai_tool": [[{ "node": "Code Review Agent", "type": "ai_tool", "index": 0 }]]
+    "submit_review": {
+      "ai_tool": [
+        [
+          {
+            "node": "Code Review Agent",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
     }
   },
   "pinData": {},
   "meta": {
     "templateCredsSetupCompleted": false
   },
-  "id": "autonomous-code-review-agent-12",
-  "tags": ["agentic-ai", "devops", "github"]
+  "id": "autonomous-code-review-agent-12"
 }

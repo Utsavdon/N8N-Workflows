@@ -16,7 +16,10 @@
       "name": "Every Day at 8am",
       "type": "n8n-nodes-base.scheduleTrigger",
       "typeVersion": 1.2,
-      "position": [-1180, 320]
+      "position": [
+        -1180,
+        320
+      ]
     },
     {
       "parameters": {
@@ -30,7 +33,10 @@
       "name": "Get Stripe Revenue",
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.2,
-      "position": [-940, 140],
+      "position": [
+        -940,
+        140
+      ],
       "credentials": {
         "stripeApi": {
           "id": "1",
@@ -53,7 +59,10 @@
       "name": "Get GA Sessions",
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.2,
-      "position": [-940, 320],
+      "position": [
+        -940,
+        320
+      ],
       "credentials": {
         "googleAnalyticsOAuth2": {
           "id": "2",
@@ -73,7 +82,10 @@
       "name": "Get Open Ticket Count",
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.2,
-      "position": [-940, 500],
+      "position": [
+        -940,
+        500
+      ],
       "credentials": {
         "httpBasicAuth": {
           "id": "3",
@@ -92,7 +104,10 @@
       "name": "Combine Sources",
       "type": "n8n-nodes-base.merge",
       "typeVersion": 3.1,
-      "position": [-680, 320]
+      "position": [
+        -680,
+        320
+      ]
     },
     {
       "parameters": {
@@ -102,7 +117,10 @@
       "name": "Compute KPI Summary",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
-      "position": [-460, 320]
+      "position": [
+        -460,
+        320
+      ]
     },
     {
       "parameters": {
@@ -122,7 +140,10 @@
       "name": "Format Report Message",
       "type": "n8n-nodes-base.set",
       "typeVersion": 3.4,
-      "position": [-240, 320]
+      "position": [
+        -240,
+        320
+      ]
     },
     {
       "parameters": {
@@ -139,7 +160,10 @@
       "name": "Post KPI Report",
       "type": "n8n-nodes-base.slack",
       "typeVersion": 2.2,
-      "position": [-20, 220],
+      "position": [
+        -20,
+        220
+      ],
       "credentials": {
         "slackApi": {
           "id": "4",
@@ -175,7 +199,10 @@
       "name": "Append Historical Row",
       "type": "n8n-nodes-base.googleSheets",
       "typeVersion": 4.5,
-      "position": [-20, 420],
+      "position": [
+        -20,
+        420
+      ],
       "credentials": {
         "googleSheetsOAuth2Api": {
           "id": "5",
@@ -186,38 +213,101 @@
   ],
   "connections": {
     "Every Day at 8am": {
-      "main": [[
-        { "node": "Get Stripe Revenue", "type": "main", "index": 0 },
-        { "node": "Get GA Sessions", "type": "main", "index": 0 },
-        { "node": "Get Open Ticket Count", "type": "main", "index": 0 }
-      ]]
+      "main": [
+        [
+          {
+            "node": "Get Stripe Revenue",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Get GA Sessions",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Get Open Ticket Count",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
     },
     "Get Stripe Revenue": {
-      "main": [[{ "node": "Combine Sources", "type": "main", "index": 0 }]]
+      "main": [
+        [
+          {
+            "node": "Combine Sources",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
     },
     "Get GA Sessions": {
-      "main": [[{ "node": "Combine Sources", "type": "main", "index": 1 }]]
+      "main": [
+        [
+          {
+            "node": "Combine Sources",
+            "type": "main",
+            "index": 1
+          }
+        ]
+      ]
     },
     "Get Open Ticket Count": {
-      "main": [[{ "node": "Combine Sources", "type": "main", "index": 2 }]]
+      "main": [
+        [
+          {
+            "node": "Combine Sources",
+            "type": "main",
+            "index": 2
+          }
+        ]
+      ]
     },
     "Combine Sources": {
-      "main": [[{ "node": "Compute KPI Summary", "type": "main", "index": 0 }]]
+      "main": [
+        [
+          {
+            "node": "Compute KPI Summary",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
     },
     "Compute KPI Summary": {
-      "main": [[{ "node": "Format Report Message", "type": "main", "index": 0 }]]
+      "main": [
+        [
+          {
+            "node": "Format Report Message",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
     },
     "Format Report Message": {
-      "main": [[
-        { "node": "Post KPI Report", "type": "main", "index": 0 },
-        { "node": "Append Historical Row", "type": "main", "index": 0 }
-      ]]
+      "main": [
+        [
+          {
+            "node": "Post KPI Report",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Append Historical Row",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
     }
   },
   "pinData": {},
   "meta": {
     "templateCredsSetupCompleted": false
   },
-  "id": "daily-kpi-report-multi-source-06",
-  "tags": ["reporting", "data", "slack"]
+  "id": "daily-kpi-report-multi-source-06"
 }

@@ -39,7 +39,10 @@
       "name": "New Invoice Request",
       "type": "n8n-nodes-base.formTrigger",
       "typeVersion": 2.2,
-      "position": [-1100, 300],
+      "position": [
+        -1100,
+        300
+      ],
       "webhookId": "d39fc685-be10-4e78-96ad-59ed8a852536"
     },
     {
@@ -102,7 +105,10 @@
       "name": "Compute Invoice Fields",
       "type": "n8n-nodes-base.set",
       "typeVersion": 3.4,
-      "position": [-880, 300]
+      "position": [
+        -880,
+        300
+      ]
     },
     {
       "parameters": {
@@ -125,7 +131,10 @@
       "name": "Generate Invoice PDF",
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.2,
-      "position": [-660, 300],
+      "position": [
+        -660,
+        300
+      ],
       "credentials": {
         "httpBasicAuth": {
           "id": "1",
@@ -153,7 +162,10 @@
       "name": "Email Invoice to Client",
       "type": "n8n-nodes-base.gmail",
       "typeVersion": 2.1,
-      "position": [-440, 300],
+      "position": [
+        -440,
+        300
+      ],
       "credentials": {
         "gmailOAuth2": {
           "id": "2",
@@ -190,7 +202,10 @@
       "name": "Log Invoice to Sheet",
       "type": "n8n-nodes-base.googleSheets",
       "typeVersion": 4.5,
-      "position": [-220, 300],
+      "position": [
+        -220,
+        300
+      ],
       "credentials": {
         "googleSheetsOAuth2Api": {
           "id": "3",
@@ -201,22 +216,53 @@
   ],
   "connections": {
     "New Invoice Request": {
-      "main": [[{ "node": "Compute Invoice Fields", "type": "main", "index": 0 }]]
+      "main": [
+        [
+          {
+            "node": "Compute Invoice Fields",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
     },
     "Compute Invoice Fields": {
-      "main": [[{ "node": "Generate Invoice PDF", "type": "main", "index": 0 }]]
+      "main": [
+        [
+          {
+            "node": "Generate Invoice PDF",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
     },
     "Generate Invoice PDF": {
-      "main": [[{ "node": "Email Invoice to Client", "type": "main", "index": 0 }]]
+      "main": [
+        [
+          {
+            "node": "Email Invoice to Client",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
     },
     "Email Invoice to Client": {
-      "main": [[{ "node": "Log Invoice to Sheet", "type": "main", "index": 0 }]]
+      "main": [
+        [
+          {
+            "node": "Log Invoice to Sheet",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
     }
   },
   "pinData": {},
   "meta": {
     "templateCredsSetupCompleted": false
   },
-  "id": "invoice-generator-from-form-04",
-  "tags": ["finance", "admin", "forms"]
+  "id": "invoice-generator-from-form-04"
 }

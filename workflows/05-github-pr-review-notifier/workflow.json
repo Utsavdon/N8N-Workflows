@@ -13,13 +13,19 @@
           "value": "YOUR_REPO",
           "mode": "list"
         },
-        "events": ["pull_request", "pull_request_review"]
+        "events": [
+          "pull_request",
+          "pull_request_review"
+        ]
       },
       "id": "f27b5a39-e007-4378-8756-da1cacf18747",
       "name": "PR & Review Events",
       "type": "n8n-nodes-base.githubTrigger",
       "typeVersion": 1.1,
-      "position": [-1120, 320],
+      "position": [
+        -1120,
+        320
+      ],
       "credentials": {
         "githubApi": {
           "id": "1",
@@ -97,7 +103,10 @@
       "name": "Route by Action",
       "type": "n8n-nodes-base.switch",
       "typeVersion": 3.2,
-      "position": [-880, 320]
+      "position": [
+        -880,
+        320
+      ]
     },
     {
       "parameters": {
@@ -114,7 +123,10 @@
       "name": "Notify Reviewers Requested",
       "type": "n8n-nodes-base.slack",
       "typeVersion": 2.2,
-      "position": [-640, 140],
+      "position": [
+        -640,
+        140
+      ],
       "credentials": {
         "slackApi": {
           "id": "2",
@@ -134,7 +146,10 @@
       "name": "Check Approval Count",
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.2,
-      "position": [-640, 420],
+      "position": [
+        -640,
+        420
+      ],
       "credentials": {
         "githubApi": {
           "id": "1",
@@ -169,7 +184,10 @@
       "name": "Enough Approvals?",
       "type": "n8n-nodes-base.if",
       "typeVersion": 2.2,
-      "position": [-420, 420]
+      "position": [
+        -420,
+        420
+      ]
     },
     {
       "parameters": {
@@ -186,7 +204,10 @@
       "name": "Merge PR via API",
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.2,
-      "position": [-200, 380],
+      "position": [
+        -200,
+        380
+      ],
       "credentials": {
         "githubApi": {
           "id": "1",
@@ -209,7 +230,10 @@
       "name": "Notify Merged",
       "type": "n8n-nodes-base.slack",
       "typeVersion": 2.2,
-      "position": [20, 380],
+      "position": [
+        20,
+        380
+      ],
       "credentials": {
         "slackApi": {
           "id": "2",
@@ -223,7 +247,10 @@
       "name": "Not Enough Approvals Yet",
       "type": "n8n-nodes-base.noOp",
       "typeVersion": 1,
-      "position": [-200, 520]
+      "position": [
+        -200,
+        520
+      ]
     },
     {
       "parameters": {},
@@ -231,37 +258,93 @@
       "name": "Ignore Other Events",
       "type": "n8n-nodes-base.noOp",
       "typeVersion": 1,
-      "position": [-640, 600]
+      "position": [
+        -640,
+        600
+      ]
     }
   ],
   "connections": {
     "PR & Review Events": {
-      "main": [[{ "node": "Route by Action", "type": "main", "index": 0 }]]
+      "main": [
+        [
+          {
+            "node": "Route by Action",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
     },
     "Route by Action": {
       "main": [
-        [{ "node": "Notify Reviewers Requested", "type": "main", "index": 0 }],
-        [{ "node": "Check Approval Count", "type": "main", "index": 0 }],
-        [{ "node": "Ignore Other Events", "type": "main", "index": 0 }]
+        [
+          {
+            "node": "Notify Reviewers Requested",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Check Approval Count",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Ignore Other Events",
+            "type": "main",
+            "index": 0
+          }
+        ]
       ]
     },
     "Check Approval Count": {
-      "main": [[{ "node": "Enough Approvals?", "type": "main", "index": 0 }]]
+      "main": [
+        [
+          {
+            "node": "Enough Approvals?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
     },
     "Enough Approvals?": {
       "main": [
-        [{ "node": "Merge PR via API", "type": "main", "index": 0 }],
-        [{ "node": "Not Enough Approvals Yet", "type": "main", "index": 0 }]
+        [
+          {
+            "node": "Merge PR via API",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Not Enough Approvals Yet",
+            "type": "main",
+            "index": 0
+          }
+        ]
       ]
     },
     "Merge PR via API": {
-      "main": [[{ "node": "Notify Merged", "type": "main", "index": 0 }]]
+      "main": [
+        [
+          {
+            "node": "Notify Merged",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
     }
   },
   "pinData": {},
   "meta": {
     "templateCredsSetupCompleted": false
   },
-  "id": "github-pr-review-notifier-05",
-  "tags": ["devops", "github", "slack"]
+  "id": "github-pr-review-notifier-05"
 }

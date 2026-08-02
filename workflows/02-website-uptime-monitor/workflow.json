@@ -16,7 +16,10 @@
       "name": "Every 5 Minutes",
       "type": "n8n-nodes-base.scheduleTrigger",
       "typeVersion": 1.2,
-      "position": [-1100, 300]
+      "position": [
+        -1100,
+        300
+      ]
     },
     {
       "parameters": {
@@ -54,7 +57,10 @@
       "name": "Start Timer",
       "type": "n8n-nodes-base.set",
       "typeVersion": 3.4,
-      "position": [-880, 300]
+      "position": [
+        -880,
+        300
+      ]
     },
     {
       "parameters": {
@@ -74,7 +80,10 @@
       "name": "Ping Target URL",
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.2,
-      "position": [-660, 300]
+      "position": [
+        -660,
+        300
+      ]
     },
     {
       "parameters": {
@@ -84,7 +93,10 @@
       "name": "Detect State Change",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
-      "position": [-440, 300]
+      "position": [
+        -440,
+        300
+      ]
     },
     {
       "parameters": {
@@ -114,7 +126,10 @@
       "name": "Went Down?",
       "type": "n8n-nodes-base.if",
       "typeVersion": 2.2,
-      "position": [-220, 200]
+      "position": [
+        -220,
+        200
+      ]
     },
     {
       "parameters": {
@@ -144,7 +159,10 @@
       "name": "Back Up?",
       "type": "n8n-nodes-base.if",
       "typeVersion": 2.2,
-      "position": [-220, 440]
+      "position": [
+        -220,
+        440
+      ]
     },
     {
       "parameters": {
@@ -161,7 +179,10 @@
       "name": "Slack Alert - Incidents",
       "type": "n8n-nodes-base.slack",
       "typeVersion": 2.2,
-      "position": [0, 100],
+      "position": [
+        0,
+        100
+      ],
       "credentials": {
         "slackApi": {
           "id": "1",
@@ -179,7 +200,10 @@
       "name": "Twilio SMS - Critical",
       "type": "n8n-nodes-base.twilio",
       "typeVersion": 1,
-      "position": [0, 260],
+      "position": [
+        0,
+        260
+      ],
       "credentials": {
         "twilioApi": {
           "id": "2",
@@ -202,7 +226,10 @@
       "name": "Slack Alert - Recovered",
       "type": "n8n-nodes-base.slack",
       "typeVersion": 2.2,
-      "position": [0, 440],
+      "position": [
+        0,
+        440
+      ],
       "credentials": {
         "slackApi": {
           "id": "1",
@@ -213,32 +240,80 @@
   ],
   "connections": {
     "Every 5 Minutes": {
-      "main": [[{ "node": "Start Timer", "type": "main", "index": 0 }]]
+      "main": [
+        [
+          {
+            "node": "Start Timer",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
     },
     "Start Timer": {
-      "main": [[{ "node": "Ping Target URL", "type": "main", "index": 0 }]]
+      "main": [
+        [
+          {
+            "node": "Ping Target URL",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
     },
     "Ping Target URL": {
-      "main": [[{ "node": "Detect State Change", "type": "main", "index": 0 }]]
+      "main": [
+        [
+          {
+            "node": "Detect State Change",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
     },
     "Detect State Change": {
-      "main": [[
-        { "node": "Went Down?", "type": "main", "index": 0 },
-        { "node": "Back Up?", "type": "main", "index": 0 }
-      ]]
+      "main": [
+        [
+          {
+            "node": "Went Down?",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Back Up?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
     },
     "Went Down?": {
       "main": [
         [
-          { "node": "Slack Alert - Incidents", "type": "main", "index": 0 },
-          { "node": "Twilio SMS - Critical", "type": "main", "index": 0 }
+          {
+            "node": "Slack Alert - Incidents",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Twilio SMS - Critical",
+            "type": "main",
+            "index": 0
+          }
         ],
         []
       ]
     },
     "Back Up?": {
       "main": [
-        [{ "node": "Slack Alert - Recovered", "type": "main", "index": 0 }],
+        [
+          {
+            "node": "Slack Alert - Recovered",
+            "type": "main",
+            "index": 0
+          }
+        ],
         []
       ]
     }
@@ -247,6 +322,5 @@
   "meta": {
     "templateCredsSetupCompleted": false
   },
-  "id": "website-uptime-monitor-02",
-  "tags": ["devops", "monitoring", "slack"]
+  "id": "website-uptime-monitor-02"
 }

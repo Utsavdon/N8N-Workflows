@@ -18,6 +18,9 @@ desktop.ini
 .idea/
 *.swp
 
+# Claude Code local runtime state
+.claude/
+
 # Node (in case any helper scripts are added later)
 node_modules/
 npm-debug.log*

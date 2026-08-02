@@ -9,7 +9,10 @@
       "name": "Checkout Started",
       "type": "n8n-nodes-base.shopifyTrigger",
       "typeVersion": 1,
-      "position": [-1120, 300],
+      "position": [
+        -1120,
+        300
+      ],
       "credentials": {
         "shopifyApi": {
           "id": "1",
@@ -26,7 +29,10 @@
       "name": "Wait 1 Hour",
       "type": "n8n-nodes-base.wait",
       "typeVersion": 1.1,
-      "position": [-880, 300],
+      "position": [
+        -880,
+        300
+      ],
       "webhookId": "3f663f96-068b-4e1f-8c83-efe3c6a18647"
     },
     {
@@ -41,7 +47,10 @@
       "name": "Check If Order Placed",
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.2,
-      "position": [-660, 300],
+      "position": [
+        -660,
+        300
+      ],
       "credentials": {
         "shopifyApi": {
           "id": "1",
@@ -76,7 +85,10 @@
       "name": "Order Placed?",
       "type": "n8n-nodes-base.if",
       "typeVersion": 2.2,
-      "position": [-440, 300]
+      "position": [
+        -440,
+        300
+      ]
     },
     {
       "parameters": {
@@ -108,7 +120,10 @@
       "name": "Build Reminder Fields",
       "type": "n8n-nodes-base.set",
       "typeVersion": 3.4,
-      "position": [-220, 220]
+      "position": [
+        -220,
+        220
+      ]
     },
     {
       "parameters": {
@@ -122,7 +137,10 @@
       "name": "Send Reminder Email",
       "type": "n8n-nodes-base.gmail",
       "typeVersion": 2.1,
-      "position": [0, 220],
+      "position": [
+        0,
+        220
+      ],
       "credentials": {
         "gmailOAuth2": {
           "id": "2",
@@ -139,7 +157,10 @@
       "name": "Wait 23 More Hours",
       "type": "n8n-nodes-base.wait",
       "typeVersion": 1.1,
-      "position": [220, 220],
+      "position": [
+        220,
+        220
+      ],
       "webhookId": "618e28c5-7c2f-45e5-a1af-25a16f07d184"
     },
     {
@@ -154,7 +175,10 @@
       "name": "Re-check Order Status",
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.2,
-      "position": [440, 220],
+      "position": [
+        440,
+        220
+      ],
       "credentials": {
         "shopifyApi": {
           "id": "1",
@@ -189,7 +213,10 @@
       "name": "Order Placed Yet?",
       "type": "n8n-nodes-base.if",
       "typeVersion": 2.2,
-      "position": [660, 220]
+      "position": [
+        660,
+        220
+      ]
     },
     {
       "parameters": {
@@ -203,7 +230,10 @@
       "name": "Send Discount Email",
       "type": "n8n-nodes-base.gmail",
       "typeVersion": 2.1,
-      "position": [880, 140],
+      "position": [
+        880,
+        140
+      ],
       "credentials": {
         "gmailOAuth2": {
           "id": "2",
@@ -238,7 +268,10 @@
       "name": "Log Recovery Attempt",
       "type": "n8n-nodes-base.googleSheets",
       "typeVersion": 4.5,
-      "position": [880, 320],
+      "position": [
+        880,
+        320
+      ],
       "credentials": {
         "googleSheetsOAuth2Api": {
           "id": "3",
@@ -252,7 +285,10 @@
       "name": "No Action - Converted",
       "type": "n8n-nodes-base.noOp",
       "typeVersion": 1,
-      "position": [-220, 420]
+      "position": [
+        -220,
+        420
+      ]
     },
     {
       "parameters": {},
@@ -260,51 +296,141 @@
       "name": "No Action - Already Converted",
       "type": "n8n-nodes-base.noOp",
       "typeVersion": 1,
-      "position": [880, 420]
+      "position": [
+        880,
+        420
+      ]
     }
   ],
   "connections": {
     "Checkout Started": {
-      "main": [[{ "node": "Wait 1 Hour", "type": "main", "index": 0 }]]
+      "main": [
+        [
+          {
+            "node": "Wait 1 Hour",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
     },
     "Wait 1 Hour": {
-      "main": [[{ "node": "Check If Order Placed", "type": "main", "index": 0 }]]
+      "main": [
+        [
+          {
+            "node": "Check If Order Placed",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
     },
     "Check If Order Placed": {
-      "main": [[{ "node": "Order Placed?", "type": "main", "index": 0 }]]
+      "main": [
+        [
+          {
+            "node": "Order Placed?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
     },
     "Order Placed?": {
       "main": [
-        [{ "node": "No Action - Converted", "type": "main", "index": 0 }],
-        [{ "node": "Build Reminder Fields", "type": "main", "index": 0 }]
+        [
+          {
+            "node": "No Action - Converted",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Build Reminder Fields",
+            "type": "main",
+            "index": 0
+          }
+        ]
       ]
     },
     "Build Reminder Fields": {
-      "main": [[{ "node": "Send Reminder Email", "type": "main", "index": 0 }]]
+      "main": [
+        [
+          {
+            "node": "Send Reminder Email",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
     },
     "Send Reminder Email": {
-      "main": [[{ "node": "Wait 23 More Hours", "type": "main", "index": 0 }]]
+      "main": [
+        [
+          {
+            "node": "Wait 23 More Hours",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
     },
     "Wait 23 More Hours": {
-      "main": [[{ "node": "Re-check Order Status", "type": "main", "index": 0 }]]
+      "main": [
+        [
+          {
+            "node": "Re-check Order Status",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
     },
     "Re-check Order Status": {
-      "main": [[{ "node": "Order Placed Yet?", "type": "main", "index": 0 }]]
+      "main": [
+        [
+          {
+            "node": "Order Placed Yet?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
     },
     "Order Placed Yet?": {
       "main": [
-        [{ "node": "No Action - Already Converted", "type": "main", "index": 0 }],
-        [{ "node": "Send Discount Email", "type": "main", "index": 0 }]
+        [
+          {
+            "node": "No Action - Already Converted",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Send Discount Email",
+            "type": "main",
+            "index": 0
+          }
+        ]
       ]
     },
     "Send Discount Email": {
-      "main": [[{ "node": "Log Recovery Attempt", "type": "main", "index": 0 }]]
+      "main": [
+        [
+          {
+            "node": "Log Recovery Attempt",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
     }
   },
   "pinData": {},
   "meta": {
     "templateCredsSetupCompleted": false
   },
-  "id": "cart-recovery-workflow-01",
-  "tags": ["e-commerce", "shopify", "email"]
+  "id": "cart-recovery-workflow-01"
 }

@@ -3,7 +3,13 @@
   "nodes": [
     {
       "parameters": {
-        "pollTimes": { "item": [{ "mode": "everyMinute" }] },
+        "pollTimes": {
+          "item": [
+            {
+              "mode": "everyMinute"
+            }
+          ]
+        },
         "simple": false,
         "filters": {
           "q": "is:unread in:inbox -category:promotions"
@@ -13,9 +19,15 @@
       "name": "New Email",
       "type": "n8n-nodes-base.gmailTrigger",
       "typeVersion": 1.2,
-      "position": [-1180, 300],
+      "position": [
+        -1180,
+        300
+      ],
       "credentials": {
-        "gmailOAuth2": { "id": "2", "name": "Gmail account" }
+        "gmailOAuth2": {
+          "id": "2",
+          "name": "Gmail account"
+        }
       }
     },
     {
@@ -31,20 +43,31 @@
       "name": "Triage Agent",
       "type": "@n8n/n8n-nodes-langchain.agent",
       "typeVersion": 1.7,
-      "position": [-940, 300]
+      "position": [
+        -940,
+        300
+      ]
     },
     {
       "parameters": {
         "model": "gpt-4o",
-        "options": { "temperature": 0.1 }
+        "options": {
+          "temperature": 0.1
+        }
       },
       "id": "5efb1595-31c2-49a9-bb02-91ad52f1fd11",
       "name": "OpenAI Chat Model",
       "type": "@n8n/n8n-nodes-langchain.lmChatOpenAi",
       "typeVersion": 1.2,
-      "position": [-1020, 520],
+      "position": [
+        -1020,
+        520
+      ],
       "credentials": {
-        "openAiApi": { "id": "5", "name": "OpenAI account" }
+        "openAiApi": {
+          "id": "5",
+          "name": "OpenAI account"
+        }
       }
     },
     {
@@ -57,7 +80,10 @@
       "name": "Thread Memory",
       "type": "@n8n/n8n-nodes-langchain.memoryBufferWindow",
       "typeVersion": 1.3,
-      "position": [-900, 520]
+      "position": [
+        -900,
+        520
+      ]
     },
     {
       "parameters": {
@@ -80,7 +106,10 @@
       "name": "Apply Label Tool",
       "type": "@n8n/n8n-nodes-langchain.toolWorkflow",
       "typeVersion": 2.1,
-      "position": [-780, 520]
+      "position": [
+        -780,
+        520
+      ]
     },
     {
       "parameters": {
@@ -103,27 +132,35 @@
       "name": "Draft Reply Tool",
       "type": "@n8n/n8n-nodes-langchain.toolWorkflow",
       "typeVersion": 2.1,
-      "position": [-660, 520]
+      "position": [
+        -660,
+        520
+      ]
     },
     {
       "parameters": {
-        "name": "check_calendar_availability",
-        "description": "Check free/busy time on the primary calendar for the next 7 days before proposing meeting times. No input required.",
         "method": "POST",
         "url": "https://www.googleapis.com/calendar/v3/freeBusy",
         "authentication": "predefinedCredentialType",
         "nodeCredentialType": "googleCalendarOAuth2Api",
         "sendBody": true,
         "specifyBody": "json",
-        "jsonBody": "={\"timeMin\": \"{{ $now.toISO() }}\", \"timeMax\": \"{{ $now.plus(7,'days').toISO() }}\", \"items\": [{\"id\": \"primary\"}]}"
+        "jsonBody": "={\"timeMin\": \"{{ $now.toISO() }}\", \"timeMax\": \"{{ $now.plus(7,'days').toISO() }}\", \"items\": [{\"id\": \"primary\"}]}",
+        "toolDescription": "Check free/busy time on the primary calendar for the next 7 days before proposing meeting times. No input required."
       },
       "id": "ae1ede7e-48eb-4722-b398-ecad311139a7",
-      "name": "Check Calendar Tool",
+      "name": "check_calendar_availability",
       "type": "@n8n/n8n-nodes-langchain.toolHttpRequest",
       "typeVersion": 1.1,
-      "position": [-540, 520],
+      "position": [
+        -540,
+        520
+      ],
       "credentials": {
-        "googleCalendarOAuth2Api": { "id": "8", "name": "Google Calendar account" }
+        "googleCalendarOAuth2Api": {
+          "id": "8",
+          "name": "Google Calendar account"
+        }
       }
     },
     {
@@ -154,39 +191,100 @@
       "name": "Log Triage Decision",
       "type": "n8n-nodes-base.googleSheets",
       "typeVersion": 4.5,
-      "position": [-700, 300],
+      "position": [
+        -700,
+        300
+      ],
       "credentials": {
-        "googleSheetsOAuth2Api": { "id": "3", "name": "Google Sheets account" }
+        "googleSheetsOAuth2Api": {
+          "id": "3",
+          "name": "Google Sheets account"
+        }
       }
     }
   ],
   "connections": {
     "New Email": {
-      "main": [[{ "node": "Triage Agent", "type": "main", "index": 0 }]]
+      "main": [
+        [
+          {
+            "node": "Triage Agent",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
     },
     "Triage Agent": {
-      "main": [[{ "node": "Log Triage Decision", "type": "main", "index": 0 }]]
+      "main": [
+        [
+          {
+            "node": "Log Triage Decision",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
     },
     "OpenAI Chat Model": {
-      "ai_languageModel": [[{ "node": "Triage Agent", "type": "ai_languageModel", "index": 0 }]]
+      "ai_languageModel": [
+        [
+          {
+            "node": "Triage Agent",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
     },
     "Thread Memory": {
-      "ai_memory": [[{ "node": "Triage Agent", "type": "ai_memory", "index": 0 }]]
+      "ai_memory": [
+        [
+          {
+            "node": "Triage Agent",
+            "type": "ai_memory",
+            "index": 0
+          }
+        ]
+      ]
     },
     "Apply Label Tool": {
-      "ai_tool": [[{ "node": "Triage Agent", "type": "ai_tool", "index": 0 }]]
+      "ai_tool": [
+        [
+          {
+            "node": "Triage Agent",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
     },
     "Draft Reply Tool": {
-      "ai_tool": [[{ "node": "Triage Agent", "type": "ai_tool", "index": 0 }]]
+      "ai_tool": [
+        [
+          {
+            "node": "Triage Agent",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
     },
-    "Check Calendar Tool": {
-      "ai_tool": [[{ "node": "Triage Agent", "type": "ai_tool", "index": 0 }]]
+    "check_calendar_availability": {
+      "ai_tool": [
+        [
+          {
+            "node": "Triage Agent",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
     }
   },
   "pinData": {},
   "meta": {
     "templateCredsSetupCompleted": false
   },
-  "id": "autonomous-email-triage-agent-09",
-  "tags": ["agentic-ai", "email", "productivity"]
+  "id": "autonomous-email-triage-agent-09"
 }

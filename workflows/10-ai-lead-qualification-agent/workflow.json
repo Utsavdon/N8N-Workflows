@@ -14,7 +14,10 @@
       "name": "Website Chat Trigger",
       "type": "@n8n/n8n-nodes-langchain.chatTrigger",
       "typeVersion": 1.1,
-      "position": [-1180, 300],
+      "position": [
+        -1180,
+        300
+      ],
       "webhookId": "6ca206ed-aac4-42cc-9b1f-240684bfb86f"
     },
     {
@@ -30,20 +33,31 @@
       "name": "Qualification Agent",
       "type": "@n8n/n8n-nodes-langchain.agent",
       "typeVersion": 1.7,
-      "position": [-940, 300]
+      "position": [
+        -940,
+        300
+      ]
     },
     {
       "parameters": {
         "model": "gpt-4o",
-        "options": { "temperature": 0.4 }
+        "options": {
+          "temperature": 0.4
+        }
       },
       "id": "e9fc42bd-76ac-440c-87e8-168f75a88734",
       "name": "OpenAI Chat Model",
       "type": "@n8n/n8n-nodes-langchain.lmChatOpenAi",
       "typeVersion": 1.2,
-      "position": [-1020, 520],
+      "position": [
+        -1020,
+        520
+      ],
       "credentials": {
-        "openAiApi": { "id": "5", "name": "OpenAI account" }
+        "openAiApi": {
+          "id": "5",
+          "name": "OpenAI account"
+        }
       }
     },
     {
@@ -56,24 +70,32 @@
       "name": "Session Memory",
       "type": "@n8n/n8n-nodes-langchain.memoryBufferWindow",
       "typeVersion": 1.3,
-      "position": [-900, 520]
+      "position": [
+        -900,
+        520
+      ]
     },
     {
       "parameters": {
-        "name": "enrich_company",
-        "description": "Look up firmographic data (company size, industry, revenue estimate) for a given email domain. Input: the domain, e.g. acme.com",
         "method": "GET",
         "url": "=https://company.clearbit.com/v2/companies/find?domain={{ $fromAI('domain') }}",
         "authentication": "predefinedCredentialType",
-        "nodeCredentialType": "httpBasicAuth"
+        "nodeCredentialType": "httpBasicAuth",
+        "toolDescription": "Look up firmographic data (company size, industry, revenue estimate) for a given email domain. Input: the domain, e.g. acme.com"
       },
       "id": "9afd7a88-9043-471c-981a-03d4e6244541",
-      "name": "Enrich Company Tool",
+      "name": "enrich_company",
       "type": "@n8n/n8n-nodes-langchain.toolHttpRequest",
       "typeVersion": 1.1,
-      "position": [-780, 520],
+      "position": [
+        -780,
+        520
+      ],
       "credentials": {
-        "httpBasicAuth": { "id": "9", "name": "Clearbit account" }
+        "httpBasicAuth": {
+          "id": "9",
+          "name": "Clearbit account"
+        }
       }
     },
     {
@@ -99,7 +121,10 @@
       "name": "Save Lead Tool",
       "type": "@n8n/n8n-nodes-langchain.toolWorkflow",
       "typeVersion": 2.1,
-      "position": [-660, 520]
+      "position": [
+        -660,
+        520
+      ]
     },
     {
       "parameters": {
@@ -122,33 +147,83 @@
       "name": "Book Meeting Tool",
       "type": "@n8n/n8n-nodes-langchain.toolWorkflow",
       "typeVersion": 2.1,
-      "position": [-540, 520]
+      "position": [
+        -540,
+        520
+      ]
     }
   ],
   "connections": {
     "Website Chat Trigger": {
-      "main": [[{ "node": "Qualification Agent", "type": "main", "index": 0 }]]
+      "main": [
+        [
+          {
+            "node": "Qualification Agent",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
     },
     "OpenAI Chat Model": {
-      "ai_languageModel": [[{ "node": "Qualification Agent", "type": "ai_languageModel", "index": 0 }]]
+      "ai_languageModel": [
+        [
+          {
+            "node": "Qualification Agent",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
     },
     "Session Memory": {
-      "ai_memory": [[{ "node": "Qualification Agent", "type": "ai_memory", "index": 0 }]]
+      "ai_memory": [
+        [
+          {
+            "node": "Qualification Agent",
+            "type": "ai_memory",
+            "index": 0
+          }
+        ]
+      ]
     },
-    "Enrich Company Tool": {
-      "ai_tool": [[{ "node": "Qualification Agent", "type": "ai_tool", "index": 0 }]]
+    "enrich_company": {
+      "ai_tool": [
+        [
+          {
+            "node": "Qualification Agent",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
     },
     "Save Lead Tool": {
-      "ai_tool": [[{ "node": "Qualification Agent", "type": "ai_tool", "index": 0 }]]
+      "ai_tool": [
+        [
+          {
+            "node": "Qualification Agent",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
     },
     "Book Meeting Tool": {
-      "ai_tool": [[{ "node": "Qualification Agent", "type": "ai_tool", "index": 0 }]]
+      "ai_tool": [
+        [
+          {
+            "node": "Qualification Agent",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
     }
   },
   "pinData": {},
   "meta": {
     "templateCredsSetupCompleted": false
   },
-  "id": "ai-lead-qualification-agent-10",
-  "tags": ["agentic-ai", "sales", "chat"]
+  "id": "ai-lead-qualification-agent-10"
 }

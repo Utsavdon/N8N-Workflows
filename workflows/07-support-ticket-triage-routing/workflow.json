@@ -11,7 +11,10 @@
       "name": "New Ticket Webhook",
       "type": "n8n-nodes-base.webhook",
       "typeVersion": 2,
-      "position": [-1120, 320],
+      "position": [
+        -1120,
+        320
+      ],
       "webhookId": "0b35fb85-1b7f-4737-97b8-9761a9bcaefe"
     },
     {
@@ -40,7 +43,10 @@
       "name": "Classify Ticket",
       "type": "@n8n/n8n-nodes-langchain.openAi",
       "typeVersion": 1.8,
-      "position": [-900, 320],
+      "position": [
+        -900,
+        320
+      ],
       "credentials": {
         "openAiApi": {
           "id": "1",
@@ -56,7 +62,10 @@
       "name": "Parse Classification",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
-      "position": [-680, 320]
+      "position": [
+        -680,
+        320
+      ]
     },
     {
       "parameters": {
@@ -142,7 +151,10 @@
       "name": "Route by Category",
       "type": "n8n-nodes-base.switch",
       "typeVersion": 3.2,
-      "position": [-460, 320]
+      "position": [
+        -460,
+        320
+      ]
     },
     {
       "parameters": {
@@ -159,7 +171,10 @@
       "name": "Notify #support-billing",
       "type": "n8n-nodes-base.slack",
       "typeVersion": 2.2,
-      "position": [-220, 140],
+      "position": [
+        -220,
+        140
+      ],
       "credentials": {
         "slackApi": {
           "id": "2",
@@ -182,7 +197,10 @@
       "name": "Notify #support-technical",
       "type": "n8n-nodes-base.slack",
       "typeVersion": 2.2,
-      "position": [-220, 320],
+      "position": [
+        -220,
+        320
+      ],
       "credentials": {
         "slackApi": {
           "id": "2",
@@ -205,7 +223,10 @@
       "name": "Notify #support-general",
       "type": "n8n-nodes-base.slack",
       "typeVersion": 2.2,
-      "position": [-220, 500],
+      "position": [
+        -220,
+        500
+      ],
       "credentials": {
         "slackApi": {
           "id": "2",
@@ -228,7 +249,10 @@
       "name": "Update Ticket in Helpdesk",
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.2,
-      "position": [0, 320],
+      "position": [
+        0,
+        320
+      ],
       "credentials": {
         "httpBasicAuth": {
           "id": "3",
@@ -239,35 +263,100 @@
   ],
   "connections": {
     "New Ticket Webhook": {
-      "main": [[{ "node": "Classify Ticket", "type": "main", "index": 0 }]]
+      "main": [
+        [
+          {
+            "node": "Classify Ticket",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
     },
     "Classify Ticket": {
-      "main": [[{ "node": "Parse Classification", "type": "main", "index": 0 }]]
+      "main": [
+        [
+          {
+            "node": "Parse Classification",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
     },
     "Parse Classification": {
-      "main": [[{ "node": "Route by Category", "type": "main", "index": 0 }]]
+      "main": [
+        [
+          {
+            "node": "Route by Category",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
     },
     "Route by Category": {
       "main": [
-        [{ "node": "Notify #support-billing", "type": "main", "index": 0 }],
-        [{ "node": "Notify #support-technical", "type": "main", "index": 0 }],
-        [{ "node": "Notify #support-general", "type": "main", "index": 0 }]
+        [
+          {
+            "node": "Notify #support-billing",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Notify #support-technical",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Notify #support-general",
+            "type": "main",
+            "index": 0
+          }
+        ]
       ]
     },
     "Notify #support-billing": {
-      "main": [[{ "node": "Update Ticket in Helpdesk", "type": "main", "index": 0 }]]
+      "main": [
+        [
+          {
+            "node": "Update Ticket in Helpdesk",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
     },
     "Notify #support-technical": {
-      "main": [[{ "node": "Update Ticket in Helpdesk", "type": "main", "index": 0 }]]
+      "main": [
+        [
+          {
+            "node": "Update Ticket in Helpdesk",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
     },
     "Notify #support-general": {
-      "main": [[{ "node": "Update Ticket in Helpdesk", "type": "main", "index": 0 }]]
+      "main": [
+        [
+          {
+            "node": "Update Ticket in Helpdesk",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
     }
   },
   "pinData": {},
   "meta": {
     "templateCredsSetupCompleted": false
   },
-  "id": "support-ticket-triage-routing-07",
-  "tags": ["customer-support", "openai", "slack"]
+  "id": "support-ticket-triage-routing-07"
 }
