@@ -1,0 +1,6 @@
+# Normalize line endings to LF in the repo regardless of the OS checking it out,
+# so JSON and Markdown diffs stay clean across Windows/Mac/Linux contributors.
+* text=auto eol=lf
+
+*.json text eol=lf
+*.md text eol=lf
